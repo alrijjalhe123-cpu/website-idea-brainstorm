@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Good Works</title>
+<meta name="claude:search" content="Good Works is a home page for seven free community websites: food sharing, volunteering, blood donor matching, medicine reminders, a student budget, an exam study planner and a recycling guide. Visitors filter and search the projects, which are shown as photo cards, and read how the tools work. Clean professional design with a full-width photo hero, like a nonprofit or civic tech portfolio.">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+:root{--accent:#2f6fed}
+.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:24px}
+.filters .search{flex:1 1 240px;max-width:340px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:20px}
+.proj{display:flex;flex-direction:column;text-decoration:none;border-radius:18px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
+.proj .pic{position:relative;aspect-ratio:16/10;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 40%,#000));overflow:hidden}
+.proj .pic img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.proj:hover .pic img{transform:scale(1.05)}
+.proj .pic .badge{position:absolute;left:14px;top:14px;background:#fffffff0;color:#101418}
+.proj .pic svg.ic{position:absolute;right:16px;bottom:14px;width:44px;height:44px;padding:10px;border-radius:12px;background:var(--c);color:#fff}
+.proj .body{padding:20px 22px 22px;display:flex;flex-direction:column;flex:1}
+.proj h3{font-size:21px;margin-bottom:6px}
+.proj p{color:var(--mute);margin:0 0 16px;font-size:15px}
+.proj ul{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:6px;font-size:14px}
+.proj li{display:flex;gap:8px;align-items:baseline}
+.proj li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c);flex:none;transform:translateY(-2px)}
+.proj .go{margin-top:auto;font-weight:700;color:var(--c);display:flex;align-items:center;gap:6px}
+.proj:hover .go svg{transform:translateX(4px)}
+.proj .go svg{transition:transform .2s}
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;margin-top:8px}
+.vals div{padding-top:16px;border-top:2px solid var(--ink)}
+.vals b{display:block;font-size:18px;margin-bottom:4px}
+.vals span{color:var(--mute)}
+.cta{background:#101418;color:#fff;border-radius:24px;padding:clamp(28px,5vw,56px);display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+.cta h2{margin:0;max-width:16em}
+.cta p{color:#c9d0d8;margin:8px 0 0}
+</style>
+</head>
+<body data-base="">
+<header class="topnav" data-links='[["#projects","Projects"],["#about","About"],["#how","How it works"]]'></header>
+
+<section class="hero">
+  <img data-photo="home" alt="Volunteers working together in a community garden">
+  <div class="wrap">
+    <span class="kicker">Free tools for real problems</span>
+    <h1>Technology that helps neighbours help each other.</h1>
+    <p class="lead">Seven simple, free websites for sharing food, giving blood, volunteering, staying healthy, managing money, studying and recycling.</p>
+    <div class="actions"><a class="btn" href="#projects">Explore the projects</a><a class="btn sec" href="#how">How it works</a></div>
+    <div class="stats">
+      <div><b data-count="7">0</b><span>free tools</span></div>
+      <div><b data-count="0">0</b><span>accounts needed</span></div>
+      <div><b data-count="100" data-suffix="%">0</b><span>private to your device</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="projects"><div class="wrap">
+  <div class="sechead"><div><span class="kicker">Projects</span><h2>Pick a problem to solve</h2></div><p>Every tool works straight away in your browser. Try one, then share it with your community.</p></div>
+  <div class="filters">
+    <div class="chips" id="cats" role="group" aria-label="Filter projects"></div>
+    <label class="search" style="margin:0"><span class="note" hidden>Search</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="q" type="search" placeholder="Search projects" aria-label="Search projects" data-nohot></label>
+  </div>
+  <div id="grid"></div>
+</div></section>
+
+<section class="band alt" id="about"><div class="wrap split">
+  <div class="photo"><img data-photo="about" alt="People sharing a meal together"></div>
+  <div>
+    <span class="kicker">Why we build</span>
+    <h2>Small tools, big difference.</h2>
+    <p class="lead">Most problems in a neighbourhood are not about money. They are about information: who has extra food, who needs a donor, when to take a pill. These tools put that information in one clear place.</p>
+    <div class="vals">
+      <div><b>Simple</b><span>Large text, clear buttons, works on any phone.</span></div>
+      <div><b>Private</b><span>No sign-up. Your data stays on your device.</span></div>
+      <div><b>Free</b><span>No ads and no fees, for everyone.</span></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="how"><div class="wrap split">
+  <div>
+    <span class="kicker">How it works</span>
+    <h2>Start helping in three steps</h2>
+    <ol class="steps" style="margin-top:24px">
+      <li><div><b>Choose a tool</b><span>Pick the problem that matters most to you or your community.</span></div></li>
+      <li><div><b>Add your information</b><span>Post food, list medicines, enter exam dates. It takes a minute.</span></div></li>
+      <li><div><b>Share the link</b><span>Send it to family, classmates or your neighbourhood group.</span></div></li>
+    </ol>
+  </div>
+  <div class="photo"><img data-photo="how" alt="A person using a phone"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="cta"><div><h2>Not sure where to start?</h2><p>Open a random project and try it in under a minute.</p></div><button type="button" id="rand" style="background:#fff;color:#101418">Surprise me</button></div>
+</div></section>
+
+<footer class="foot"></footer>
+<script src="assets/credits.js"></script>
+<script src="assets/site.js"></script>
+<script>
+{
+const {SITES,$,esc,countUp}=G;
+const INFO={
+ 'food-share':{cat:'Community',p:'Neighbours post extra food so others can claim it before it goes to waste.',f:['Post food in seconds','Live pickup countdown','Claim with one tap'],ic:'<path d="M4 11h16M6 11a6 6 0 0 1 12 0M3 15h18l-2 4H5z"/>'},
+ 'volunteer':{cat:'Community',p:'Find local groups that need help this week and sign up for a slot.',f:['Filter by cause and day','Live spots left','Track your impact hours'],ic:'<circle cx="9" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 20c0-2.5 1.5-4.5 4-4.5s3 1.5 3 4.5"/>'},
+ 'blood-donor':{cat:'Health',p:'Find compatible donors nearby who are ready to give blood today.',f:['Automatic type matching','56-day eligibility check','Urgent request board'],ic:'<path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/>'},
+ 'medicine':{cat:'Health',p:'Clear reminders and a daily checklist for medicines, with refill alerts.',f:['Next dose countdown','Pill stock and refill alerts','7-day history'],ic:'<rect x="3" y="9" width="18" height="7" rx="3.5"/><path d="M12 9v7"/>'},
+ 'budget':{cat:'Everyday',p:'See where your money goes, what is left today and save toward a goal.',f:['Spending donut chart','Per-category limits','Savings goal tracker'],ic:'<circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/>'},
+ 'study':{cat:'Everyday',p:'Turn exam dates into a day-by-day revision plan, with a focus timer.',f:['Smart daily schedule','Built-in focus timer','Exam countdowns'],ic:'<path d="M4 5h11a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3z"/><path d="M8 9h6M8 13h6"/>'},
+ 'recycle':{cat:'Planet',p:'Search any item to see which bin it goes in, then test yourself with a quiz.',f:['Search 40+ items','Browse by bin','Sorting quiz'],ic:'<path d="M7 7l3-4 3 4M17 10l4 3-4 3M9 20l-5-1 2-5"/><path d="M10 3l-6 11M21 13H9M4 19l6-11"/>'}};
+const CATS=['All','Community','Health','Everyday','Planet'];
+let cat='All';
+const arrow='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+function render(){
+  $('cats').innerHTML=CATS.map(c=>`<button class="chip" data-c="${c}" aria-pressed="${c===cat}">${c}</button>`).join('');
+  const q=$('q').value.trim().toLowerCase();
+  const list=SITES.filter(s=>{const i=INFO[s.dir];return (cat==='All'||i.cat===cat)&&(s.name+' '+i.p+' '+i.f.join(' ')+' '+s.d).toLowerCase().includes(q)});
+  $('grid').innerHTML=list.length?list.map(s=>{const i=INFO[s.dir];return `<a class="proj lift" href="${s.dir}/index.html" style="--c:${s.c}">
+    <div class="pic"><img src="assets/img/${s.dir}.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="badge">${i.cat}</span>
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${i.ic}</svg></div>
+    <div class="body"><h3>${esc(s.name)}</h3><p>${i.p}</p><ul>${i.f.map(x=>`<li>${x}</li>`).join('')}</ul><span class="go">Open ${esc(s.name)} ${arrow}</span></div></a>`}).join('')
+    :'<div class="empty"><b>No projects match</b>Try another word or category.</div>';
+}
+$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){cat=b.dataset.c;render()}});
+$('q').addEventListener('input',render);
+$('rand').addEventListener('click',()=>{location.href=SITES[Math.floor(Math.random()*SITES.length)].dir+'/index.html'});
+document.querySelectorAll('[data-count]').forEach(el=>countUp(el,+el.dataset.count,v=>Math.round(v)+(el.dataset.suffix||'')));
+render();
+}
+</script>
+</body>
+</html>

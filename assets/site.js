@@ -1,0 +1,82 @@
+/* Shared helpers for all Good Works sites: nav, footer, photos, toasts, storage. */
+(function(){
+const base=document.body.dataset.base||'';
+const SITES=[
+ {dir:'food-share',name:'Share the Table',c:'#d9452b',d:'Food sharing'},
+ {dir:'volunteer',name:'Lend a Hand',c:'#0f6b6e',d:'Volunteering'},
+ {dir:'blood-donor',name:'Blood Donor Match',c:'#b3122e',d:'Blood donation'},
+ {dir:'medicine',name:'My Medicines',c:'#1d3fa8',d:'Medicine reminders'},
+ {dir:'budget',name:'Student Budget',c:'#0f8a5f',d:'Money planning'},
+ {dir:'study',name:'Study Planner',c:'#c98a00',d:'Exam revision'},
+ {dir:'recycle',name:'Which Bin?',c:'#15803d',d:'Recycling guide'}];
+const LOGO='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pad=n=>String(n).padStart(2,'0');
+const G=window.G={SITES,esc,pad,
+  $:id=>document.getElementById(id),
+  load(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch{return d}},
+  save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},
+  ds(d){return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`},
+  day(o=0){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+o);return d},
+  parse(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)},
+  toast(msg,undo){
+    let box=document.getElementById('toasts');
+    if(!box){box=document.createElement('div');box.id='toasts';box.setAttribute('aria-live','polite');document.body.append(box)}
+    const t=document.createElement('div');t.className='toast';
+    t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button type="button">Undo</button>':''}`;
+    if(undo)t.querySelector('button').onclick=()=>{undo();t.remove()};
+    box.append(t);setTimeout(()=>t.remove(),undo?6000:3200);
+  },
+  countUp(el,to,fmt=v=>Math.round(v).toLocaleString()){
+    if(!el)return;const from=+el.dataset.v||0;el.dataset.v=to;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches||from===to){el.textContent=fmt(to);return}
+    const t0=performance.now(),dur=700;
+    const step=t=>{const p=Math.min(1,(t-t0)/dur),e=1-(1-p)**3;el.textContent=fmt(from+(to-from)*e);if(p<1)requestAnimationFrame(step)};
+    requestAnimationFrame(step);
+  },
+  async copy(text,msg='Copied'){try{await navigator.clipboard.writeText(text);G.toast(msg)}catch{G.toast('Copy failed. Select the text and copy it yourself.')}}
+};
+
+/* ---- top nav ---- */
+const cur=document.body.dataset.site;
+const site=SITES.find(s=>s.dir===cur);
+const nav=document.querySelector('header.topnav');
+if(nav){
+  const links=nav.dataset.links?JSON.parse(nav.dataset.links):[];
+  nav.innerHTML=`<div class="wrap">
+    <a class="brand" href="${base}index.html"><i>${LOGO}</i>Good Works${site?`<small>/ ${esc(site.name)}</small>`:''}</a>
+    <nav aria-label="Page sections">${links.map(([h,t])=>`<a class="hide-s" href="${h}">${esc(t)}</a>`).join('')}
+      <div class="menu"><button type="button" aria-expanded="false" aria-haspopup="true">Projects <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
+      <ul>${SITES.map(s=>`<li><a href="${base}${s.dir}/index.html" ${s.dir===cur?'aria-current="page"':''}><span style="background:${s.c}"></span>${s.name}</a></li>`).join('')}</ul></div>
+    </nav></div>`;
+  const m=nav.querySelector('.menu'),b=m.querySelector('button');
+  b.onclick=e=>{e.stopPropagation();const o=m.classList.toggle('open');b.setAttribute('aria-expanded',o)};
+  document.addEventListener('click',()=>{m.classList.remove('open');b.setAttribute('aria-expanded','false')});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){m.classList.remove('open');b.setAttribute('aria-expanded','false')}});
+}
+
+/* ---- footer ---- */
+const foot=document.querySelector('footer.foot');
+if(foot){
+  foot.innerHTML=`<div class="wrap">
+    <div><a class="brand" href="${base}index.html"><i style="background:${site?site.c:'#2f6fed'}">${LOGO}</i>Good Works</a><p>${esc(foot.dataset.about||'Small, free tools that help neighbours, students and families every day.')}</p></div>
+    <div><h4>Community</h4><ul>${SITES.slice(0,3).map(s=>`<li><a href="${base}${s.dir}/index.html">${s.name}</a></li>`).join('')}</ul></div>
+    <div><h4>Everyday life</h4><ul>${SITES.slice(3).map(s=>`<li><a href="${base}${s.dir}/index.html">${s.name}</a></li>`).join('')}</ul></div>
+    <div class="legal" id="credits">${esc(foot.dataset.legal||'')} Everything you enter is saved only in your own browser.</div></div>`;
+}
+
+/* ---- photos: hide missing ones, show credits ---- */
+const C=window.PHOTO_CREDITS||{};
+const used=[];
+document.querySelectorAll('img[data-photo]').forEach(img=>{
+  const k=img.dataset.photo;
+  img.addEventListener('error',()=>{img.remove()},{once:true});
+  img.src=`${base}assets/img/${k}.jpg`;
+  const c=C[k];
+  if(c){used.push(c);if(img.parentElement.querySelector('.credit'))return;
+    const a=document.createElement('a');a.className='credit';a.href=c.url;a.target='_blank';a.rel='noopener';a.textContent=`Photo: ${c.author}, ${c.license}`;img.after(a)}
+});
+const cr=document.getElementById('credits');
+if(cr&&used.length){const p=document.createElement('div');p.style.marginTop='6px';
+  p.innerHTML='Photos from Wikimedia Commons: '+used.map(c=>`<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.title)}</a> by ${esc(c.author)} (${esc(c.license)})`).join(' · ');cr.append(p)}
+})();

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blood Donor Match</title>
+<meta name="claude:search" content="A blood donor matching site. Pick the patient's blood type and city to see every compatible donor and whether they can give again after the 56-day wait. Post urgent requests that show how many donors match, register as a donor, check when you can donate next, and explore an interactive blood type compatibility chart. Professional deep red design with a photo hero, like a blood bank or donor registry.">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+:root{--accent:#b3122e}
+.finder{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;align-items:start}
+.types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.types button{min-height:56px;font-size:19px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.types button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.toggle{display:flex;align-items:center;gap:10px;margin:16px 0 0;font-weight:600;cursor:pointer}
+.toggle input{width:20px;height:20px;min-height:0;accent-color:var(--accent)}
+.recv{margin:16px 0 0;padding:14px 16px;border-radius:12px;background:var(--tint);font-size:15px}
+.big{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+.big b{font-size:52px;letter-spacing:-.04em;line-height:1;color:var(--accent)}
+.res{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.who{display:flex;gap:14px;align-items:center}
+.drop{width:46px;height:46px;border-radius:50% 0 50% 50%;transform:rotate(-45deg);background:var(--accent);color:#fff;display:grid;place-items:center;flex:none}
+.drop span{transform:rotate(45deg);font-weight:800;font-size:14px}
+.who p{margin:0;color:var(--mute);font-size:14px}
+.res .r{display:flex;gap:8px;align-items:center}
+.reqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px}
+.req{border-left:4px solid var(--accent)}
+.req h3{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.req p{margin:4px 0;color:var(--mute);font-size:15px}
+.chart td,.chart th{text-align:center;padding:10px 6px;cursor:default}
+.chart th button{min-height:36px;padding:0 10px;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.chart td.y{color:var(--accent);font-weight:800}
+.chart .hl{background:var(--tint)}
+.chart td.y.hl{background:var(--accent);color:#fff}
+.elig b{font-size:30px;letter-spacing:-.02em;display:block}
+@media(max-width:860px){.finder{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body data-base="../" data-site="blood-donor">
+<header class="topnav" data-links='[["#find","Find donors"],["#requests","Urgent requests"],["#learn","Compatibility"]]'></header>
+
+<section class="hero short">
+  <img data-photo="blood-donor" alt="A person donating blood">
+  <div class="wrap">
+    <span class="kicker">Blood donation</span>
+    <h1>One donation can help save up to three lives.</h1>
+    <p class="lead">Find a matching donor in your city in seconds, or register so people can find you when it matters.</p>
+    <div class="actions"><a class="btn" href="#find">Find a donor</a><button type="button" class="btn sec" id="openReg">Become a donor</button></div>
+  </div>
+</section>
+
+<section class="band" id="find"><div class="wrap finder">
+  <div class="panel">
+    <span class="kicker">Patient needs</span>
+    <div class="types" id="types" role="group" aria-label="Patient blood type"></div>
+    <label for="city">City</label><input id="city" placeholder="All cities" list="cities" data-nohot><datalist id="cities"></datalist>
+    <label class="toggle"><input type="checkbox" id="readyOnly" data-nohot> Only donors ready to give now</label>
+    <div class="recv" id="canGet"></div>
+  </div>
+  <div aria-live="polite">
+    <div class="big"><b id="count">0</b><span id="countTxt">donors ready to help</span></div>
+    <p class="note">Donors shown are examples. Donors you add are saved only in this browser.</p>
+    <div id="res"></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="requests"><div class="wrap">
+  <div class="sechead"><div><span class="kicker">Urgent requests</span><h2>Someone needs blood now</h2></div><button type="button" id="openReq">Post a request</button></div>
+  <div class="reqs" id="reqs"></div>
+</div></section>
+
+<section class="band" id="learn"><div class="wrap split">
+  <div>
+    <span class="kicker">Compatibility</span><h2>Who can give to whom</h2>
+    <p class="lead">Tap a donor type to see who they can help. Rows are donors, columns are patients (red blood cells).</p>
+    <div class="scroll"><table class="chart" id="chart"></table></div>
+  </div>
+  <div style="display:grid;gap:20px">
+    <div class="photo" style="aspect-ratio:16/10"><img data-photo="blood-donor-2" alt="Blood bags in a blood bank"></div>
+    <div class="panel elig"><span class="kicker">When can I donate next?</span>
+      <label for="last">My last whole blood donation</label><input id="last" type="date" data-nohot>
+      <p style="margin:14px 0 0" id="eligOut"></p></div>
+  </div>
+</div></section>
+
+<dialog id="dReg"><form id="f" method="dialog">
+  <div class="dh"><h2 style="font-size:24px">Become a donor</h2><p class="note">Your details are saved only in this browser.</p></div>
+  <div class="db">
+    <label for="dName">Name</label><input id="dName" required autocomplete="name">
+    <div class="row2"><div><label for="dType">Blood type</label><select id="dType"></select></div><div><label for="dCity">City</label><input id="dCity" required></div></div>
+    <label for="dPhone">Phone</label><input id="dPhone" required autocomplete="tel">
+    <label for="dLast">Last donation (leave empty if never)</label><input id="dLast" type="date">
+    <div class="actions"><button type="submit" value="ok">Register</button><button type="button" class="sec" data-close>Cancel</button></div>
+  </div>
+</form></dialog>
+
+<dialog id="dReq"><form id="rf" method="dialog">
+  <div class="dh"><h2 style="font-size:24px">Post an urgent request</h2></div>
+  <div class="db">
+    <div class="row2"><div><label for="rType">Blood type needed</label><select id="rType"></select></div><div><label for="rUnits">Units</label><input id="rUnits" type="number" min="1" value="2"></div></div>
+    <label for="rHosp">Hospital</label><input id="rHosp" required>
+    <label for="rCity">City</label><input id="rCity" required>
+    <label for="rPhone">Contact phone</label><input id="rPhone" required>
+    <div class="actions"><button type="submit" value="ok">Post request</button><button type="button" class="sec" data-close>Cancel</button></div>
+  </div>
+</form></dialog>
+
+<footer class="foot" data-about="Blood Donor Match helps patients and families find compatible donors nearby." data-legal="Always confirm with a hospital or blood bank: they test every donation before use."></footer>
+<script src="../assets/credits.js"></script>
+<script src="../assets/site.js"></script>
+<script>
+{
+const {$,esc,load,save,toast,countUp,ds,day,parse,copy}=G;
+const TYPES=['O-','O+','A-','A+','B-','B+','AB-','AB+'];
+const nice=t=>t.replace('-','−');
+const GIVES={'O-':TYPES,'O+':['O+','A+','B+','AB+'],'A-':['A-','A+','AB-','AB+'],'A+':['A+','AB+'],'B-':['B-','B+','AB-','AB+'],'B+':['B+','AB+'],'AB-':['AB-','AB+'],'AB+':['AB+']};
+const from=t=>TYPES.filter(d=>GIVES[d].includes(t));
+let donors=load('blood.donors',null)||[
+ {id:1,name:'Khalid',type:'O-',city:'Riverside',phone:'555-0101',last:ds(day(-90))},
+ {id:2,name:'Mona',type:'A+',city:'Riverside',phone:'555-0102',last:ds(day(-20))},
+ {id:3,name:'Yusuf',type:'B+',city:'Hillview',phone:'555-0103',last:''},
+ {id:4,name:'Noor',type:'O+',city:'Riverside',phone:'555-0104',last:ds(day(-120))},
+ {id:5,name:'Hassan',type:'AB+',city:'Hillview',phone:'555-0105',last:ds(day(-70))},
+ {id:6,name:'Reem',type:'A-',city:'Hillview',phone:'555-0106',last:ds(day(-200))},
+ {id:7,name:'Samir',type:'O+',city:'Hillview',phone:'555-0107',last:ds(day(-10))},
+ {id:8,name:'Dana',type:'A+',city:'Riverside',phone:'555-0108',last:''}];
+let reqs=load('blood.requests',null)||[
+ {id:1,type:'O-',units:3,hosp:'Riverside General Hospital',city:'Riverside',phone:'555-0190',at:Date.now()-3*36e5},
+ {id:2,type:'A+',units:2,hosp:'Hillview Medical Centre',city:'Hillview',phone:'555-0191',at:Date.now()-9*36e5}];
+let need='A+',hl=null;
+const opts=TYPES.map(t=>`<option value="${t}">${nice(t)}</option>`).join('');$('dType').innerHTML=opts;$('rType').innerHTML=opts;
+const nextDate=d=>{if(!d.last)return null;const n=parse(d.last);n.setDate(n.getDate()+56);return n};
+const ready=d=>{const n=nextDate(d);return !n||n<=day(0)};
+const ago=t=>{const h=Math.round((Date.now()-t)/36e5);return h<1?'just now':h<24?h+' h ago':Math.round(h/24)+' d ago'};
+function render(){
+  $('types').innerHTML=TYPES.map(t=>`<button data-t="${t}" aria-pressed="${t===need}">${nice(t)}</button>`).join('');
+  $('cities').innerHTML=[...new Set(donors.map(d=>d.city))].map(c=>`<option value="${esc(c)}">`).join('');
+  const city=$('city').value.trim().toLowerCase(),only=$('readyOnly').checked;
+  $('canGet').innerHTML=`A <b>${nice(need)}</b> patient can receive from <b>${from(need).map(nice).join(', ')}</b>.`;
+  const list=donors.filter(d=>from(need).includes(d.type)&&(!city||d.city.toLowerCase().includes(city))&&(!only||ready(d))).sort((a,b)=>ready(b)-ready(a)||a.name.localeCompare(b.name));
+  countUp($('count'),list.filter(ready).length);
+  $('countTxt').textContent=`${nice(need)}-compatible donors ready to help${city?' in '+$('city').value.trim():''}`;
+  $('res').innerHTML=list.length?list.map(d=>{const ok=ready(d),n=nextDate(d);
+    return `<div class="res"><div class="who"><span class="drop"><span>${nice(d.type)}</span></span><div><b>${esc(d.name)}</b><p>${esc(d.city)} · ${esc(d.phone)}</p></div></div>
+    <div class="r"><span class="badge ${ok?'ok':'mute'}">${ok?'Ready to give':'Ready '+n.toLocaleDateString([], {month:'short',day:'numeric'})}</span><button class="sec" data-copy="${esc(d.phone)}">Copy phone</button></div></div>`}).join('')
+    :'<div class="empty"><b>No matching donors yet</b>Share this page so more people register.</div>';
+  $('reqs').innerHTML=reqs.length?reqs.sort((a,b)=>b.at-a.at).map(r=>{const m=donors.filter(d=>from(r.type).includes(d.type)&&ready(d)&&d.city.toLowerCase()===r.city.toLowerCase()).length;
+    return `<article class="card req lift"><h3><span>${nice(r.type)} · ${esc(r.units)} units</span><span class="badge warn">${ago(r.at)}</span></h3>
+    <p>${esc(r.hosp)}, ${esc(r.city)}</p><p>Contact: ${esc(r.phone)}</p><p><b style="color:var(--ink)">${m}</b> ready donor${m===1?'':'s'} match in ${esc(r.city)}</p>
+    <div class="actions" style="margin-top:12px"><button data-see="${esc(r.type)}|${esc(r.city)}">See donors</button><button class="ghost" data-done="${r.id}">Mark resolved</button></div></article>`}).join('')
+    :'<div class="empty"><b>No urgent requests</b>Good news. Post one if someone needs blood.</div>';
+  const H=hl;
+  $('chart').innerHTML='<tr><th>Donor ↓ Patient →</th>'+TYPES.map(t=>`<th>${nice(t)}</th>`).join('')+'</tr>'+TYPES.map(d=>`<tr><th><button data-hl="${d}" aria-pressed="${d===H}">${nice(d)}</button></th>`+TYPES.map(r=>{const y=GIVES[d].includes(r);return `<td class="${y?'y':''} ${H===d?'hl':''}">${y?'●':''}</td>`}).join('')+'</tr>').join('');
+  save('blood.donors',donors);save('blood.requests',reqs);
+}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('openReg').onclick=()=>$('dReg').showModal();$('openReq').onclick=()=>$('dReq').showModal();
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.t){need=b.dataset.t;render()}
+  if(b.dataset.copy)copy(b.dataset.copy,'Phone number copied');
+  if(b.dataset.hl){hl=hl===b.dataset.hl?null:b.dataset.hl;render()}
+  if(b.dataset.see){const[t,c]=b.dataset.see.split('|');need=t;$('city').value=c;$('readyOnly').checked=true;render();$('find').scrollIntoView()}
+  if(b.dataset.done){const i=reqs.findIndex(r=>r.id===+b.dataset.done),[r]=reqs.splice(i,1);render();toast('Request marked as resolved',()=>{reqs.push(r);render()})}
+});
+$('city').addEventListener('input',render);$('readyOnly').addEventListener('change',render);
+$('f').addEventListener('submit',e=>{if(e.submitter?.value!=='ok')return;
+  donors.push({id:Date.now(),name:$('dName').value.trim(),type:$('dType').value,city:$('dCity').value.trim(),phone:$('dPhone').value.trim(),last:$('dLast').value});
+  need=$('dType').value;$('city').value='';e.target.reset();render();toast('Thank you for registering as a donor!');$('find').scrollIntoView()});
+$('rf').addEventListener('submit',e=>{if(e.submitter?.value!=='ok')return;
+  reqs.push({id:Date.now(),type:$('rType').value,units:+$('rUnits').value||1,hosp:$('rHosp').value.trim(),city:$('rCity').value.trim(),phone:$('rPhone').value.trim(),at:Date.now()});
+  e.target.reset();render();toast('Request posted')});
+$('last').addEventListener('input',()=>{const v=$('last').value;if(!v){$('eligOut').textContent='';return}
+  const n=parse(v);n.setDate(n.getDate()+56);const d=Math.ceil((n-day(0))/864e5);
+  $('eligOut').innerHTML=d<=0?'<b style="color:var(--ok)">You can donate now</b>It has been more than 56 days.':`<b>${n.toLocaleDateString([], {weekday:'short',day:'numeric',month:'long'})}</b>${d} day${d===1?'':'s'} to go.`});
+render();
+}
+</script>
+<script type="module" src="../assets/hot.js"></script>
+</body>
+</html>

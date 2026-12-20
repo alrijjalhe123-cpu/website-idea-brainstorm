@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Medicines</title>
+<meta name="claude:search" content="A large-text medicine reminder for older people and caregivers. It shows a progress ring for today, the next dose with a countdown, and a checklist of doses to tick as taken with undo. It tracks pills left and warns when a refill is due, lets you add and edit medicines, shows the last seven days, and copies a summary for a caregiver. Professional deep blue design with a photo header, like a medication tracker or pill reminder app.">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+:root{--accent:#1d3fa8;--sun:#ffc93c}
+body{font-size:18px}
+.today{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start}
+.ringbox{text-align:center;position:sticky;top:84px}
+.ring{width:200px;height:200px;margin:0 auto 10px;display:block}
+.ring circle{fill:none;stroke-width:14}
+.ring .bg{stroke:var(--bg2)}.ring .fg{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .6s;transform:rotate(-90deg);transform-origin:50% 50%}
+.ring text{font:800 44px "Plus Jakarta Sans",sans-serif;fill:var(--ink)}
+.ring .sub{font-size:15px;font-weight:600;fill:var(--mute)}
+.next{background:var(--sun);color:#1b1400;border-radius:16px;padding:18px;text-align:left;margin-top:16px}
+.next b{display:block;font-size:32px;line-height:1.1}
+.next p{margin:4px 0 0}
+#list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.dose{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:18px;align-items:center;padding:18px 20px}
+.dose .t{font-size:24px;font-weight:800;white-space:nowrap;color:var(--accent)}
+.dose b{font-size:21px;display:block}
+.dose span{color:var(--mute);font-size:16px}
+.dose button{min-height:56px;font-size:17px;min-width:150px}
+.dose.done{background:var(--bg2);border-color:transparent}
+.dose.done b{text-decoration:line-through;color:var(--mute)}
+.dose.done button{background:var(--ok)}
+.dose.late{border-color:var(--warn);border-width:2px}
+.meds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.med h3{font-size:20px;margin:0}
+.med p{margin:4px 0;color:var(--mute);font-size:16px}
+.stock{height:8px;border-radius:9px;background:var(--bg2);overflow:hidden;margin:10px 0 4px}.stock i{display:block;height:100%;background:var(--accent)}
+.med.low .stock i{background:var(--warn)}
+.med .actions{margin-top:12px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;text-align:center;font-size:15px}
+.week i{display:block;height:120px;background:var(--bg2);border-radius:12px;position:relative;overflow:hidden;margin-bottom:6px}
+.week i em{position:absolute;bottom:0;left:0;right:0;background:var(--accent);transition:height .5s}
+.week .today i em{background:var(--ok)}
+@media(max-width:860px){.today{grid-template-columns:minmax(0,1fr)}.ringbox{position:static}}
+@media(max-width:600px){.dose{grid-template-columns:minmax(0,1fr)}.dose button{width:100%}}
+</style>
+</head>
+<body data-base="../" data-site="medicine">
+<header class="topnav" data-links='[["#today","Today"],["#meds","My medicines"],["#history","History"]]'></header>
+
+<section class="hero short">
+  <img data-photo="medicine" alt="A weekly pill organiser">
+  <div class="wrap">
+    <span class="kicker">Medicine reminders</span>
+    <h1>Never wonder "did I take it?" again.</h1>
+    <p class="lead" id="date"></p>
+    <div class="actions"><a class="btn" href="#today">Today's doses</a><button type="button" class="btn sec" id="openAdd">Add a medicine</button></div>
+  </div>
+</section>
+
+<section class="band" id="today"><div class="wrap today">
+  <div class="ringbox panel">
+    <svg class="ring" viewBox="0 0 200 200" role="img" aria-label="Doses taken today"><circle class="bg" cx="100" cy="100" r="86"/><circle class="fg" id="arc" cx="100" cy="100" r="86" stroke-dasharray="540.4" stroke-dashoffset="540.4"/><text x="100" y="106" text-anchor="middle" id="ringTxt">0/0</text><text x="100" y="134" text-anchor="middle" class="sub">doses taken</text></svg>
+    <div class="next" id="next" aria-live="polite"></div>
+    <div class="actions" style="justify-content:center"><button type="button" class="sec" id="share">Copy summary for caregiver</button></div>
+  </div>
+  <div>
+    <div class="sechead"><div><span class="kicker">Today</span><h2>Your doses</h2></div></div>
+    <ul id="list"></ul>
+    <p class="note" style="margin-top:14px">The medicines listed at first are examples. Replace them with your own. Everything is saved only on this device.</p>
+  </div>
+</div></section>
+
+<section class="band alt" id="meds"><div class="wrap">
+  <div class="sechead"><div><span class="kicker">My medicines</span><h2>Stock and refills</h2></div><button type="button" id="openAdd2">Add a medicine</button></div>
+  <div class="meds" id="meds"></div>
+</div></section>
+
+<section class="band" id="history"><div class="wrap split">
+  <div><span class="kicker">History</span><h2>Last 7 days</h2><p class="lead" id="adh"></p><div class="week" id="week"></div></div>
+  <div class="photo"><img data-photo="medicine-2" alt="An older person talking with a pharmacist"></div>
+</div></section>
+
+<dialog id="dMed"><form id="f" method="dialog">
+  <div class="dh"><h2 style="font-size:26px" id="fTitle">Add a medicine</h2></div>
+  <div class="db">
+    <label for="mName">Medicine name</label><input id="mName" required placeholder="e.g. Metformin">
+    <label for="mDose">How much</label><input id="mDose" placeholder="e.g. 1 tablet, 500 mg">
+    <label for="mTimes">Times each day (separate with commas)</label><input id="mTimes" required placeholder="08:00, 20:00">
+    <label for="mNote">Note</label><input id="mNote" placeholder="e.g. with food">
+    <label for="mStock">Pills left (optional, for refill alerts)</label><input id="mStock" type="number" min="0">
+    <div class="actions"><button type="submit" value="ok">Save</button><button type="button" class="sec" data-close>Cancel</button></div>
+  </div>
+</form></dialog>
+
+<footer class="foot" data-about="My Medicines is a simple memory aid for taking medicines on time." data-legal="A memory aid only. Always follow your doctor's or pharmacist's instructions."></footer>
+<script src="../assets/credits.js"></script>
+<script src="../assets/site.js"></script>
+<script>
+{
+const {$,esc,load,save,toast,ds,day,copy}=G;
+let meds=load('med.list',null)||[
+ {id:1,name:'Blood pressure tablet',dose:'1 tablet',times:['08:00'],note:'After breakfast',stock:24},
+ {id:2,name:'Vitamin D',dose:'1 capsule',times:['13:00'],note:'With lunch',stock:5},
+ {id:3,name:'Diabetes tablet',dose:'500 mg',times:['08:00','20:00'],note:'With food',stock:40}];
+let taken=load('med.taken',{});
+let editing=null;
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const fmt=t=>{const[h,m]=t.split(':').map(Number);return new Date(2000,0,1,h,m).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})};
+const doses=()=>meds.flatMap(m=>m.times.map(t=>({m,t,key:m.id+'@'+t}))).sort((a,b)=>a.t.localeCompare(b.t));
+const daysLeft=m=>m.stock==null||m.stock===''?null:Math.floor(m.stock/Math.max(1,m.times.length));
+function render(){
+  const today=ds(day(0)),tk=taken[today]||{},n=nowMin(),list=doses();
+  $('date').textContent=new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'});
+  const done=list.filter(d=>tk[d.key]).length,total=list.length;
+  $('arc').style.strokeDashoffset=540.4*(1-(total?done/total:0));
+  $('ringTxt').textContent=`${done}/${total}`;
+  $('list').innerHTML=list.length?list.map(d=>{const ok=tk[d.key],late=!ok&&toMin(d.t)<n-30;
+    return `<li class="card dose ${ok?'done':''} ${late?'late':''}"><div class="t">${fmt(d.t)}</div>
+    <div><b>${esc(d.m.name)}</b><span>${esc(d.m.dose)}${d.m.note?' · '+esc(d.m.note):''}${late?' · <strong style="color:var(--warn)">not taken yet</strong>':''}</span></div>
+    <button data-k="${esc(d.key)}" aria-pressed="${!!ok}">${ok?'✓ Taken':'Mark taken'}</button></li>`}).join('')
+    :'<li class="empty"><b>No medicines yet</b>Add your first medicine to start.</li>';
+  const left=list.filter(d=>!tk[d.key]),nx=left.find(d=>toMin(d.t)>=n-30)||left[0];
+  if(!total)$('next').innerHTML='<p>Add a medicine to see your next dose here.</p>';
+  else if(!nx)$('next').innerHTML='<b>All done today</b><p>Well done. See you tomorrow.</p>';
+  else{const diff=toMin(nx.t)-n;$('next').innerHTML=`<p>Next dose</p><b>${fmt(nx.t)}</b><p><strong>${esc(nx.m.name)}</strong>, ${esc(nx.m.dose)} · ${diff>0?'in '+(diff>=60?Math.floor(diff/60)+' h ':'')+diff%60+' min':diff<-30?'overdue':'now'}</p>`}
+  $('meds').innerHTML=meds.length?meds.map(m=>{const dl=daysLeft(m),low=dl!=null&&dl<=7;
+    return `<article class="card med lift ${low?'low':''}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><h3>${esc(m.name)}</h3>${dl==null?'':`<span class="badge ${low?'warn':'ok'}">${low?'Refill soon':dl+' days left'}</span>`}</div>
+    <p>${esc(m.dose)} at ${m.times.map(fmt).join(', ')}</p>${m.note?`<p>${esc(m.note)}</p>`:''}
+    ${dl==null?'':`<div class="stock"><i style="width:${Math.min(100,dl/30*100)}%"></i></div><p>${esc(m.stock)} left${low?'. Ask your pharmacy for a refill.':''}</p>`}
+    <div class="actions"><button class="sec" data-edit="${m.id}">Edit</button><button class="ghost" data-del="${m.id}">Remove</button></div></article>`}).join(''):'<div class="empty"><b>No medicines</b>Add one to begin.</div>';
+  let sum=0;
+  $('week').innerHTML=[-6,-5,-4,-3,-2,-1,0].map(o=>{const d=day(o),k=ds(d),c=Object.values(taken[k]||{}).filter(Boolean).length,p=total?Math.min(100,c/total*100):0;if(o<0)sum+=p;
+    return `<div class="${o===0?'today':''}"><i title="${c} of ${total} doses"><em style="height:${p}%"></em></i>${o===0?'Today':d.toLocaleDateString([], {weekday:'short'})}<br><span class="note">${c}/${total}</span></div>`}).join('');
+  $('adh').textContent=total?`Over the last 6 days you took about ${Math.round(sum/6)}% of your doses.`:'';
+  save('med.list',meds);save('med.taken',taken);
+}
+function toggle(key){const t=ds(day(0));taken[t]=taken[t]||{};const now=!taken[t][key];taken[t][key]=now;
+  const m=meds.find(m=>m.id===+key.split('@')[0]);if(m&&m.stock!=null&&m.stock!=='')m.stock=Math.max(0,m.stock+(now?-1:1));render();return{m,now}}
+function openForm(m){editing=m?m.id:null;$('fTitle').textContent=m?'Edit medicine':'Add a medicine';
+  $('mName').value=m?.name||'';$('mDose').value=m?.dose||'';$('mTimes').value=m?m.times.join(', '):'';$('mNote').value=m?.note||'';$('mStock').value=m?.stock??'';$('dMed').showModal()}
+$('openAdd').onclick=()=>openForm();$('openAdd2').onclick=()=>openForm();
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.k){const{m,now}=toggle(b.dataset.k);if(now)toast(`${m?m.name:'Dose'} marked as taken`,()=>toggle(b.dataset.k))}
+  if(b.dataset.edit)openForm(meds.find(m=>m.id===+b.dataset.edit));
+  if(b.dataset.del){const i=meds.findIndex(m=>m.id===+b.dataset.del),[m]=meds.splice(i,1);render();toast(`${m.name} removed`,()=>{meds.splice(i,0,m);render()})}
+});
+$('f').addEventListener('submit',e=>{if(e.submitter?.value!=='ok')return;
+  const times=$('mTimes').value.split(/[,\s]+/).filter(s=>/^\d{1,2}:\d{2}$/.test(s)).map(s=>s.padStart(5,'0'));
+  if(!times.length){e.preventDefault();$('mTimes').setCustomValidity('Use times like 08:00, 20:00');$('mTimes').reportValidity();return}
+  const data={name:$('mName').value.trim(),dose:$('mDose').value.trim(),times,note:$('mNote').value.trim(),stock:$('mStock').value===''?null:+$('mStock').value};
+  if(editing){Object.assign(meds.find(m=>m.id===editing),data);toast('Medicine updated')}else{meds.push({id:Date.now(),...data});toast('Medicine added')}
+  render()});
+$('mTimes').addEventListener('input',()=>$('mTimes').setCustomValidity(''));
+$('share').onclick=()=>{const tk=taken[ds(day(0))]||{};
+  copy(`Medicines for ${new Date().toLocaleDateString()}:\n`+doses().map(d=>`${tk[d.key]?'[x]':'[ ]'} ${fmt(d.t)} ${d.m.name} (${d.m.dose})`).join('\n'),'Summary copied. Paste it in a message.')};
+render();setInterval(render,30000);
+}
+</script>
+<script type="module" src="../assets/hot.js"></script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which Bin?</title>
+<meta name="claude:search" content="A recycling guide where you search any household item, like a plastic bottle, old phone or pizza box, and see which bin it goes in, how to prepare it and a reuse tip. Items can be browsed by colour-coded bin, and a ten-question sorting quiz tests what you learned with score and streak. Professional green design with a photo hero, like a waste sorting guide or recycling lookup.">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+:root{--accent:#15803d;--blue:#2563eb;--yel:#e0a800;--brown:#8b5a2b;--grey:#5b6670;--red:#dc2626;--grn:#15803d}
+.hero .big{max-width:640px;margin-top:24px}
+.hero .big input{min-height:60px;font-size:18px;border-radius:14px;border:0;padding-left:48px;background:#fff;color:#101418}
+.hero .big svg{color:#5a636e}
+.hero .quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hero .quick button{min-height:36px;font-size:14px;background:#ffffff24;color:#fff;border:1px solid #ffffff40;padding:0 12px}
+.bins{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:24px}
+.bins button{flex-direction:column;gap:8px;height:auto;padding:16px 8px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:14px}
+.bins button i{width:44px;height:44px;border-radius:12px;background:var(--c);display:grid;place-items:center}
+.bins button i svg{width:24px;height:24px}
+.bins button small{color:var(--mute);font-weight:600}
+.bins button[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 2px var(--c)}
+#res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px}
+.item{border-top:4px solid var(--c)}
+.item h3{margin:0 0 8px}
+.item .badge{background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
+.item p{margin:10px 0 0;font-size:15px}
+.item p b{display:block;font-size:13px;color:var(--mute)}
+.quiz{max-width:760px;margin:0 auto;text-align:center}
+.quiz .q{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.02em;margin:10px 0 22px}
+.quiz .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.quiz .opts button{min-height:64px;background:var(--card);color:var(--ink);border:2px solid var(--line);justify-content:flex-start;padding:0 16px;text-align:left}
+.quiz .opts button i{width:14px;height:14px;border-radius:4px;background:var(--c);flex:none}
+.quiz .opts button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+.quiz .opts button.wrong{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,var(--card))}
+.quiz .fb{min-height:3.2em;margin:18px 0 0;font-size:17px}
+.score{display:flex;justify-content:center;gap:28px;margin-bottom:8px;color:var(--mute);font-weight:600}
+.score b{color:var(--ink);font-size:22px;margin-left:6px}
+.qbar{height:6px;border-radius:9px;background:var(--bg2);overflow:hidden;max-width:320px;margin:0 auto 10px}.qbar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}
+.facts .card b{display:block;font-size:18px;margin-bottom:4px}.facts .card span{color:var(--mute)}
+@media(max-width:820px){.bins{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.quiz .opts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body data-base="../" data-site="recycle">
+<header class="topnav" data-links='[["#guide","Guide"],["#quiz","Quiz"],["#tips","Tips"]]'></header>
+
+<section class="hero">
+  <img data-photo="recycle" alt="Colourful recycling bins">
+  <div class="wrap">
+    <span class="kicker">Recycling guide</span>
+    <h1>Not sure where it goes? Ask.</h1>
+    <p class="lead">Search any household item to see the right bin, how to prepare it, and a smart way to reuse it.</p>
+    <label class="search big" style="margin:24px 0 0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Type an item, e.g. pizza box" aria-label="Search an item" autocomplete="off" data-nohot></label>
+    <div class="quick" id="quick"></div>
+  </div>
+</section>
+
+<section class="band" id="guide"><div class="wrap">
+  <div class="sechead"><div><span class="kicker">Guide</span><h2 id="resTitle">All items</h2></div><p>Bin colours and rules vary by city. Check your local council's rules; this guide shows the most common practice.</p></div>
+  <div class="bins" id="bins" role="group" aria-label="Browse by bin"></div>
+  <div id="res" aria-live="polite"></div>
+</div></section>
+
+<section class="band alt" id="quiz"><div class="wrap quiz">
+  <span class="kicker">Quiz</span><h2>Can you sort it?</h2>
+  <div class="score"><span>Score<b id="sc">0</b></span><span>Streak<b id="st">0</b></span><span>Best<b id="best">0</b></span></div>
+  <div class="qbar"><i id="qbar"></i></div>
+  <div class="q" id="qItem"></div>
+  <div class="opts" id="opts"></div>
+  <p class="fb" id="fb" aria-live="polite"></p>
+  <div class="actions" style="justify-content:center"><button type="button" id="next" hidden>Next item</button></div>
+</div></section>
+
+<section class="band" id="tips"><div class="wrap">
+  <div class="split" style="margin-bottom:40px">
+    <div><span class="kicker">Why it matters</span><h2>Clean sorting makes recycling work.</h2><p class="lead">One greasy box or a battery in the wrong bin can spoil a whole load or start a fire in a truck. A few seconds of sorting keeps materials in use and out of landfill.</p></div>
+    <div class="photo"><img data-photo="recycle-2" alt="Sorted recyclable materials"></div>
+  </div>
+  <div class="facts">
+    <div class="card"><b>Rinse it</b><span>Food left in containers can spoil a whole truck of recycling.</span></div>
+    <div class="card"><b>Keep it loose</b><span>Don't bag your recycling. Machines jam on plastic bags.</span></div>
+    <div class="card"><b>Batteries never in bins</b><span>They can start fires. Use drop-off points.</span></div>
+    <div class="card"><b>Reuse first</b><span>The best item to recycle is the one you use again.</span></div>
+  </div>
+</div></section>
+
+<footer class="foot" data-about="Which Bin? is a quick guide to sorting household waste." data-legal="Rules differ between cities. Check with your local council."></footer>
+<script src="../assets/credits.js"></script>
+<script src="../assets/site.js"></script>
+<script>
+{
+const {$,esc,load,save,toast}=G;
+const BINS={
+ paper:{name:'Paper & card',c:'var(--blue)',ic:'<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6M9 13h6"/>'},
+ plastic:{name:'Plastic & metal',c:'var(--yel)',ic:'<path d="M9 3h6v3l2 3v12H7V9l2-3z"/>'},
+ glass:{name:'Glass',c:'var(--grn)',ic:'<path d="M10 3h4v4c2 1 3 3 3 5v9H7v-9c0-2 1-4 3-5z"/>'},
+ food:{name:'Food & garden',c:'var(--brown)',ic:'<path d="M12 21V11M12 11c-4 0-7-3-7-7 4 0 7 3 7 7zM12 14c3 0 6-2 6-6-3 0-6 2-6 6z"/>'},
+ general:{name:'General waste',c:'var(--grey)',ic:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>'},
+ special:{name:'Drop-off point',c:'var(--red)',ic:'<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/>'}};
+const I=(n,b,prep,tip,alias='')=>({n,b,prep,tip,alias});
+const ITEMS=[
+ I('Plastic bottle','plastic','Empty, rinse, put the cap back on.','Refill it for water or use it to grow seedlings.','pet water soda drink'),
+ I('Drink can','plastic','Empty and rinse.','Aluminium can be recycled again and again.','aluminium soda tin'),
+ I('Food tin','plastic','Rinse; push the lid inside.','Use as a pen or tool holder.','can steel beans'),
+ I('Yoghurt pot','plastic','Scrape clean and rinse.','Use as a plant pot or paint pot.','tub container'),
+ I('Shampoo bottle','plastic','Rinse out. Pumps go in general waste.','Buy refills or bars to cut plastic.','shower gel detergent'),
+ I('Aerosol can','plastic','Must be completely empty. Don\u2019t pierce it.','Choose roll-on or pump sprays.','deodorant spray'),
+ I('Aluminium foil','plastic','Clean and scrunch into a ball.','Wash and reuse it first.','foil tray'),
+ I('Juice carton','plastic','Rinse and flatten. Many areas take cartons with plastics.','Check your local rules for cartons.','milk tetra pak'),
+ I('Plastic bag','special','Collect clean bags and return them to supermarket bins.','Carry a cloth bag instead.','carrier shopping film wrap'),
+ I('Cling film','general','Too thin to recycle in most places.','Use a beeswax wrap or a box with a lid.','plastic wrap'),
+ I('Crisp packet','general','Mixed foil and plastic. Some shops collect them.','Buy big bags and share in a box.','chips snack wrapper'),
+ I('Newspaper','paper','Keep dry.','Use for wrapping or lining drawers.','magazine'),
+ I('Cardboard box','paper','Flatten it. Remove tape if you can.','Reuse for storage or moving.','carton parcel'),
+ I('Pizza box','paper','Tear off greasy parts and put those in food waste.','Clean lids can be recycled as card.','takeaway'),
+ I('Egg box','paper','Cardboard ones go with paper. Plastic ones with plastic.','Great for seedlings and craft.','egg carton'),
+ I('Envelope','paper','Window envelopes are fine in most areas.','Reuse for notes and lists.','letter mail'),
+ I('Shredded paper','paper','Put it in a paper bag first so it doesn\u2019t blow away.','Use as packing or compost it.','shred'),
+ I('Wrapping paper','general','Glittery or foil paper can\u2019t be recycled. Plain paper can.','Scrunch test: if it stays scrunched, it\u2019s paper.','gift'),
+ I('Paper coffee cup','general','Most have a plastic lining; some cities collect them separately.','Bring your own cup.','takeaway cup'),
+ I('Glass jar','glass','Rinse; lids go in the plastic and metal bin.','Store spices, rice or leftovers.','jam'),
+ I('Glass bottle','glass','Empty and rinse. Remove the cap.','Use as a vase.','wine juice'),
+ I('Perfume bottle','glass','Empty glass bottle; remove the spray top.','Refill if the brand allows it.','fragrance'),
+ I('Broken drinking glass','general','Wrap it in paper so nobody gets cut.','Drinking glass melts differently from bottle glass.','window mirror'),
+ I('Fruit and vegetable peels','food','No plastic stickers or bags.','Make compost at home for plants.','peel apple banana scraps'),
+ I('Leftover cooked food','food','Scrape into the food bin.','Share extra food with a neighbour before it spoils.','rice meat bread'),
+ I('Coffee grounds','food','Into the food bin, or straight onto plants.','A great fertiliser for gardens.','tea bags'),
+ I('Eggshells','food','Into the food bin.','Crushed shells help some plants.','egg shell'),
+ I('Garden leaves and grass','food','No soil or stones.','Leave grass on the lawn as mulch.','branches yard'),
+ I('Tissues and napkins','food','Used ones can go in food waste in many areas, or general waste.','Cloth napkins can be washed and reused.','paper towel'),
+ I('Batteries','special','Tape the ends and take to a battery drop-off box.','Switch to rechargeable batteries.','aa aaa lithium'),
+ I('Old phone','special','Wipe your data first. Return to a shop or e-waste point.','Donate a working phone to someone who needs it.','mobile smartphone charger cable electronics'),
+ I('Laptop','special','Back up and wipe it. Take it to an e-waste point.','Old laptops can be refurbished for students.','computer'),
+ I('Light bulb','special','LED and energy-saving bulbs go to drop-off points.','LED bulbs last many years.','lamp led'),
+ I('Medicines','special','Return to a pharmacy. Never flush them.','Buy only what you need.','pills tablets drugs'),
+ I('Cooking oil','special','Let it cool, pour into a bottle, take to a drop-off.','Never pour it down the sink.','fat grease'),
+ I('Old clothes','special','Clean and dry, in a bag, to a clothes bank or charity.','Swap clothes with friends.','textile shoes fabric'),
+ I('Paint','special','Take to a household waste centre.','Give leftover paint to a community project.','tin'),
+ I('Ink cartridge','special','Many shops and brands take them back.','Buy refillable cartridges.','printer toner'),
+ I('Nappies','general','Wrap and put in general waste.','Consider reusable cloth nappies.','diaper'),
+ I('Polystyrene','general','Rarely recycled at home.','Reuse as packing for parcels.','styrofoam foam'),
+ I('Toothbrush','general','Plastic brushes are too mixed to recycle.','Try bamboo brushes.','toothpaste tube'),
+ I('Ceramic mug','general','Not glass, so keep it out of the glass bin.','Chipped mugs make good plant pots.','plate cup pottery')];
+const stem=w=>w.replace(/ies$/,'y').replace(/(es|s)$/,'');
+let bin=null;
+const ic=(b,stroke='#fff')=>`<svg viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${b.ic}</svg>`;
+$('quick').innerHTML=['Pizza box','Batteries','Plastic bottle','Old phone','Glass jar'].map(t=>`<button type="button" data-q="${t}">${t}</button>`).join('');
+function render(){
+  const q=$('q').value.trim().toLowerCase(),words=q.split(/\s+/).filter(Boolean).map(stem);
+  $('bins').innerHTML=Object.entries(BINS).map(([k,b])=>`<button type="button" data-b="${k}" style="--c:${b.c}" aria-pressed="${k===bin}"><i>${ic(b)}</i>${b.name}<small>${ITEMS.filter(i=>i.b===k).length} items</small></button>`).join('');
+  const list=ITEMS.filter(i=>{const hay=(i.n+' '+i.alias).toLowerCase(),hs=hay.split(/\s+/).map(stem).join(' ');return(!bin||i.b===bin)&&(!q||hay.includes(q)||words.every(w=>hs.includes(w)))});
+  $('resTitle').textContent=q?`Results for "${$('q').value.trim()}"`:bin?BINS[bin].name:'All items';
+  $('res').innerHTML=list.length?list.map(i=>{const b=BINS[i.b];return `<article class="card item lift" style="--c:${b.c}"><h3>${esc(i.n)}</h3><span class="badge">${b.name}</span><p><b>Prepare</b>${i.prep}</p><p><b>Reuse tip</b>${i.tip}</p></article>`}).join('')
+    :`<div class="empty" style="grid-column:1/-1"><b>We don't know that item yet</b>If it's mixed materials or dirty, it usually goes in general waste. If it has a battery or plug, take it to a drop-off point.</div>`;
+}
+$('q').addEventListener('input',()=>{bin=null;render()});
+$('bins').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b){bin=bin===b.dataset.b?null:b.dataset.b;$('q').value='';render()}});
+$('quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){$('q').value=b.dataset.q;bin=null;render();$('guide').scrollIntoView()}});
+/* ---- quiz ---- */
+let deck=[],idx=0,score=0,streak=0,best=load('recycle.best',0),answered=false;
+function newRound(){deck=[...ITEMS].sort(()=>Math.random()-.5).slice(0,10);idx=0;score=0;streak=0;ask()}
+function ask(){answered=false;const it=deck[idx];
+  $('qItem').textContent=it.n;$('fb').textContent='Which bin does it go in?';$('next').hidden=true;
+  $('opts').innerHTML=Object.entries(BINS).map(([k,b])=>`<button type="button" data-a="${k}" style="--c:${b.c}"><i></i>${b.name}</button>`).join('');
+  $('qbar').style.width=idx/deck.length*100+'%';$('sc').textContent=`${score}/${deck.length}`;$('st').textContent=streak;$('best').textContent=best;}
+$('opts').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||answered)return;answered=true;const it=deck[idx],ok=b.dataset.a===it.b;
+  if(ok){score++;streak++;}else streak=0;
+  if(streak>best){best=streak;save('recycle.best',best)}
+  $('opts').querySelectorAll('button').forEach(x=>{if(x.dataset.a===it.b)x.classList.add('right');else if(x===b)x.classList.add('wrong');x.disabled=x!==b&&x.dataset.a!==it.b});
+  $('fb').innerHTML=`${ok?'<b style="color:var(--ok)">Correct!</b>':`<b style="color:var(--warn)">Not quite.</b> It goes in <b>${BINS[it.b].name}</b>.`} ${it.prep}`;
+  $('sc').textContent=`${score}/${deck.length}`;$('st').textContent=streak;$('best').textContent=best;
+  $('next').textContent=idx===deck.length-1?'See result':'Next item';$('next').hidden=false;$('next').focus({preventScroll:true})});
+$('next').onclick=()=>{if(idx<deck.length-1){idx++;ask()}else{$('qbar').style.width='100%';$('qItem').textContent=`You scored ${score} out of ${deck.length}`;
+  $('opts').innerHTML='';$('fb').textContent=score>=8?'Excellent. You are a sorting expert!':score>=5?'Good job. Check the guide for the ones you missed.':'Keep practising. The guide above has every answer.';
+  $('next').textContent='Play again';$('next').onclick=()=>{$('next').onclick=nextH;newRound()};toast(`Quiz finished: ${score}/${deck.length}`)}};
+const nextH=$('next').onclick;
+render();newRound();
+}
+</script>
+</body>
+</html>

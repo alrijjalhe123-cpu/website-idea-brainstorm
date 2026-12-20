@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share the Table</title>
+<meta name="claude:search" content="A neighbourhood food sharing board where people post extra food before it goes to waste and others claim it for pickup. Visitors post food, filter by type, search, sort by pickup time, see a live countdown on each post and claim it with the giver's contact shown. Professional design with a warm photo hero, like a community food bank or surplus food app.">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+:root{--accent:#d9452b}
+.board{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.bar .search{flex:1 1 220px;max-width:340px}
+.bar select{width:auto}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:18px}
+.post{display:flex;flex-direction:column;gap:10px}
+.post .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.post .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:var(--tint);color:var(--accent)}
+.post .ic svg{width:24px;height:24px}
+.post h3{margin:4px 0 0;font-size:19px}
+.post dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:14px}
+.post dt{color:var(--mute)}.post dd{margin:0;font-weight:600}
+.post .acts{display:flex;gap:8px;margin-top:auto;padding-top:6px}
+.post .acts button{flex:1}
+.post.claimed{opacity:.6}
+.timer{height:6px;border-radius:9px;background:var(--bg2);overflow:hidden}.timer i{display:block;height:100%;background:var(--accent);transition:width .4s}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px}
+.tips .card b{display:block;font-size:17px;margin-bottom:4px}
+.tips .card span{color:var(--mute);font-size:15px}
+.contact{background:var(--bg2);border-radius:12px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0;font-weight:700}
+</style>
+</head>
+<body data-base="../" data-site="food-share">
+<header class="topnav" data-links='[["#board","Food board"],["#how","How it works"],["#safety","Food safety"]]'></header>
+
+<section class="hero">
+  <img data-photo="food-share" alt="Fresh bread and vegetables on a table">
+  <div class="wrap">
+    <span class="kicker">Food sharing</span>
+    <h1>Extra food? Share it before it goes to waste.</h1>
+    <p class="lead">Post the bread, rice, fruit or cooked meals you can't finish. A neighbour claims it and picks it up. No money, no waste.</p>
+    <div class="actions"><button type="button" id="openPost">Post food</button><a class="btn sec" href="#board">See what's available</a></div>
+    <div class="stats"><div><b id="sOpen">0</b><span>posts available</span></div><div><b id="sSaved">0</b><span>portions saved</span></div><div><b id="sSoon">0</b><span>ending within 3 hours</span></div></div>
+  </div>
+</section>
+
+<section class="band" id="board"><div class="wrap board">
+  <div class="sechead" style="margin:0"><div><span class="kicker">Food board</span><h2>Available near you</h2></div><p>The first posts are examples. Posts are saved only in this browser.</p></div>
+  <div class="bar">
+    <div class="chips" id="types" role="group" aria-label="Filter by type"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;flex:1 1 300px;justify-content:flex-end">
+      <label class="search" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Search food or area" aria-label="Search" data-nohot></label>
+      <select id="sort" aria-label="Sort" data-nohot><option value="soon">Ending soonest</option><option value="new">Newest</option><option value="big">Serves most</option><option value="claimed">Show claimed</option></select>
+    </div>
+  </div>
+  <div id="list"></div>
+</div></section>
+
+<section class="band alt" id="how"><div class="wrap split">
+  <div class="photo"><img data-photo="food-share-2" alt="Neighbours sharing a meal"></div>
+  <div><span class="kicker">How it works</span><h2>From your kitchen to a neighbour's table</h2>
+    <ol class="steps" style="margin-top:24px">
+      <li><div><b>Post</b><span>Say what you have, how many it serves and when it must be picked up.</span></div></li>
+      <li><div><b>Claim</b><span>A neighbour taps Claim and sees how to reach you.</span></div></li>
+      <li><div><b>Pick up</b><span>Meet at your door or a public place. Food gets eaten, not thrown away.</span></div></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="band" id="safety"><div class="wrap">
+  <div class="sechead"><div><span class="kicker">Food safety</span><h2>Share safely</h2></div></div>
+  <div class="tips">
+    <div class="card"><b>Keep it cold</b><span>Cooked food should be cooled and kept in the fridge until pickup.</span></div>
+    <div class="card"><b>Label allergens</b><span>Mention nuts, milk, eggs, wheat or seafood in the description.</span></div>
+    <div class="card"><b>Use clean boxes</b><span>Use closed, clean containers. Don't share food that has been served.</span></div>
+    <div class="card"><b>When in doubt, don't</b><span>If it smells or looks wrong, don't share it and don't eat it.</span></div>
+  </div>
+</div></section>
+
+<dialog id="dPost"><form id="f" method="dialog">
+  <div class="dh"><h2 style="font-size:26px">Post food</h2><p class="note">Takes less than a minute.</p></div>
+  <div class="db">
+    <label for="fItem">What food?</label><input id="fItem" required placeholder="e.g. 2 loaves of fresh bread">
+    <div class="row2">
+      <div><label for="fAmt">Serves</label><input id="fAmt" type="number" min="1" value="2"></div>
+      <div><label for="fType">Type</label><select id="fType"></select></div>
+    </div>
+    <label for="fArea">Area or neighbourhood</label><input id="fArea" required placeholder="e.g. North district">
+    <label for="fHours">Pick up within</label><select id="fHours"><option value="2">2 hours</option><option value="4" selected>4 hours</option><option value="8">8 hours</option><option value="24">1 day</option><option value="48">2 days</option></select>
+    <label for="fContact">How to reach you</label><input id="fContact" required placeholder="Name and phone">
+    <label for="fNote">Notes (allergens, pickup spot)</label><input id="fNote" placeholder="e.g. Contains wheat. Ring the bell.">
+    <div class="actions"><button type="submit" value="ok">Post it</button><button type="button" class="sec" data-close>Cancel</button></div>
+  </div>
+</form></dialog>
+
+<dialog id="dClaim"><div class="dh"><h2 style="font-size:26px" id="cTitle">Claimed</h2></div>
+  <div class="db"><p>Contact the giver to arrange pickup:</p><div class="contact"><span id="cContact"></span><button type="button" class="sec" id="cCopy">Copy</button></div>
+  <p class="note" id="cNote"></p><div class="actions"><button type="button" data-close>Done</button></div></div></dialog>
+
+<footer class="foot" data-about="Share the Table helps neighbours share extra food so less goes to waste." data-legal="Check food looks and smells fine before sharing or eating it."></footer>
+<script src="../assets/credits.js"></script>
+<script src="../assets/site.js"></script>
+<script>
+{
+const {$,esc,load,save,toast,countUp,copy}=G;
+const KEY='foodshare.v2';
+const TYPES={'Bakery':'<path d="M4 14a8 5 0 0 1 16 0v3H4z"/><path d="M9 10l1 4M14 10l-1 4"/>','Cooked meal':'<path d="M4 12h16a8 8 0 0 1-16 0zM12 4v3M8 5v2M16 5v2"/>','Fruit & veg':'<circle cx="12" cy="14" r="6"/><path d="M12 8c0-3 2-4 4-4"/>','Packaged':'<rect x="5" y="6" width="14" height="14" rx="2"/><path d="M5 10h14M10 6v4"/>','Dairy':'<path d="M8 3h8v4l2 3v11H6V10l2-3z"/><path d="M6 13h12"/>'};
+const H=36e5,now=()=>Date.now();
+const old=load('foodshare.posts',null);// convert posts saved by the first version
+const fromOld=old&&old.map(p=>({id:p.id,item:p.item,amt:+p.amt||1,type:p.type==='Bread & bakery'?'Bakery':p.type,area:p.area,at:p.id>1e12?p.id:now()-H,until:new Date(p.until).getTime()||now()+4*H,contact:p.contact,note:'',claimed:p.claimed}));
+let posts=load(KEY,null)||fromOld||[
+ {id:1,item:'Fresh flatbread, 6 pieces',amt:4,type:'Bakery',area:'North district',at:now()-H,until:now()+5*H,contact:'Sara, 555-0142',note:'Contains wheat.',claimed:false},
+ {id:2,item:'Big pot of lentil soup',amt:6,type:'Cooked meal',area:'Old town',at:now()-2*H,until:now()+2.5*H,contact:'Omar, 555-0178',note:'Bring your own container.',claimed:false},
+ {id:3,item:'Box of apples and oranges',amt:8,type:'Fruit & veg',area:'River side',at:now()-3*H,until:now()+26*H,contact:'Lina, 555-0110',note:'',claimed:false},
+ {id:4,item:'Unopened pasta and rice packs',amt:5,type:'Packaged',area:'North district',at:now()-5*H,until:now()+46*H,contact:'Yusuf, 555-0133',note:'',claimed:false},
+ {id:5,item:'Rice and chicken, 3 boxes',amt:3,type:'Cooked meal',area:'Hillview',at:now()-6*H,until:now()+H,contact:'Ali, 555-0199',note:'',claimed:true}];
+let type='All';
+$('fType').innerHTML=Object.keys(TYPES).map(t=>`<option>${t}</option>`).join('');
+const left=p=>{const ms=p.until-now();if(ms<=0)return'Expired';const h=Math.floor(ms/H),m=Math.floor(ms%H/6e4);return h>=24?Math.floor(h/24)+'d '+h%24+'h left':h?h+'h '+m+'m left':m+'m left'};
+function render(){
+  const q=$('q').value.trim().toLowerCase(),sort=$('sort').value,live=p=>!p.claimed&&p.until>now();
+  $('types').innerHTML=['All',...Object.keys(TYPES)].map(t=>`<button class="chip" data-t="${t}" aria-pressed="${t===type}">${t}</button>`).join('');
+  let rows=posts.filter(p=>(sort==='claimed'?p.claimed:live(p))&&(type==='All'||p.type===type)&&(p.item+' '+p.area+' '+p.note).toLowerCase().includes(q));
+  rows.sort(sort==='new'?(a,b)=>b.at-a.at:sort==='big'?(a,b)=>b.amt-a.amt:(a,b)=>a.until-b.until);
+  $('list').innerHTML=rows.length?rows.map(p=>{const pct=Math.max(0,Math.min(100,(p.until-now())/(p.until-p.at)*100)),soon=p.until-now()<3*H;
+    return `<article class="card post lift ${p.claimed?'claimed':''}">
+    <div class="top"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TYPES[p.type]||TYPES.Packaged}</svg></span>
+      <span class="badge ${p.claimed?'mute':soon?'warn':'ok'}">${p.claimed?'Claimed':left(p)}</span></div>
+    <h3>${esc(p.item)}</h3>
+    <div class="timer" title="Time left"><i style="width:${p.claimed?0:pct}%"></i></div>
+    <dl><dt>Serves</dt><dd>${esc(p.amt)}</dd><dt>Area</dt><dd>${esc(p.area)}</dd><dt>Type</dt><dd>${esc(p.type)}</dd>${p.note?`<dt>Note</dt><dd>${esc(p.note)}</dd>`:''}</dl>
+    <div class="acts">${p.claimed?`<button class="sec" data-u="${p.id}">Undo claim</button>`:`<button data-c="${p.id}">Claim</button>`}<button class="ghost" data-d="${p.id}" aria-label="Remove post">Remove</button></div>
+  </article>`}).join(''):`<div class="empty" style="grid-column:1/-1"><b>${sort==='claimed'?'Nothing claimed yet':'Nothing here right now'}</b>Be the first to share something today.</div>`;
+  countUp($('sOpen'),posts.filter(live).length);
+  countUp($('sSaved'),posts.filter(p=>p.claimed).reduce((s,p)=>s+(+p.amt||0),0));
+  countUp($('sSoon'),posts.filter(p=>live(p)&&p.until-now()<3*H).length);
+  save(KEY,posts);
+}
+const find=id=>posts.find(p=>p.id===id);
+$('openPost').onclick=()=>$('dPost').showModal();
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('f').addEventListener('submit',e=>{if(e.submitter?.value!=='ok')return;
+  posts.push({id:now(),item:$('fItem').value.trim(),amt:+$('fAmt').value||1,type:$('fType').value,area:$('fArea').value.trim(),at:now(),until:now()+$('fHours').value*H,contact:$('fContact').value.trim(),note:$('fNote').value.trim(),claimed:false});
+  e.target.reset();type='All';$('sort').value='new';render();toast('Your food is posted. Thank you for sharing!');});
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.c){const p=find(+b.dataset.c);p.claimed=true;render();
+    $('cTitle').textContent='You claimed: '+p.item;$('cContact').textContent=p.contact;$('cNote').textContent=p.note?'Note from the giver: '+p.note:'';$('dClaim').showModal();
+    $('cCopy').onclick=()=>copy(p.contact,'Contact copied');}
+  if(b.dataset.u){find(+b.dataset.u).claimed=false;render();toast('Claim undone')}
+  if(b.dataset.d){const i=posts.findIndex(p=>p.id===+b.dataset.d),[gone]=posts.splice(i,1);render();toast('Post removed',()=>{posts.splice(i,0,gone);render()})}
+});
+$('types').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){type=b.dataset.t;render()}});
+$('q').addEventListener('input',render);$('sort').addEventListener('change',render);
+render();setInterval(render,60000);
+}
+</script>
+<script type="module" src="../assets/hot.js"></script>
+</body>
+</html>

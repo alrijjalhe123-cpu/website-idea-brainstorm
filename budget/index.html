@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Budget</title>
+<meta name="claude:search" content="A monthly budget planner for students. Set your money for the month, add spending with quick-add buttons, and see what is left per day, a donut chart by category you can click to filter, limits per category, a searchable spending list with undo, a savings goal you can add to, and tips. Professional green design with a photo header, like a personal finance or expense tracker app.">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+:root{--accent:#0f8a5f}
+.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px}
+.left b.big{display:block;font-size:clamp(48px,7vw,76px);letter-spacing:-.04em;line-height:1}
+.left .meter{height:12px;border-radius:9px;background:var(--bg2);overflow:hidden;margin:18px 0 8px}.left .meter i{display:block;height:100%;background:var(--accent);transition:width .5s}
+.left.over b.big{color:var(--warn)}.left.over .meter i{background:var(--warn)}
+.donut{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;align-items:center}
+.donut svg{width:200px;height:200px}
+.donut path{cursor:pointer;transition:opacity .2s}
+.donut svg.f path:not(.on){opacity:.25}
+.legend{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.legend button{width:100%;justify-content:space-between;background:transparent;color:var(--ink);min-height:40px;padding:0 10px;font-weight:600;border-radius:8px}
+.legend button:hover{background:var(--bg2);transform:none;box-shadow:none}
+.legend button[aria-pressed=true]{background:var(--bg2)}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block;margin-right:8px}
+.legend small{color:var(--mute);font-weight:600}
+.legend .ov{color:var(--warn)}
+.work{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.quick button{min-height:38px;font-size:14px;padding:0 12px}
+td .ghost{min-height:34px}
+.cat-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.limits{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:12px}
+.limits label{margin:0 0 4px}
+.goal .meter{height:16px;border-radius:9px;background:var(--bg2);overflow:hidden;margin:12px 0}.goal .meter i{display:block;height:100%;background:var(--accent);transition:width .5s}
+.tips{display:grid;gap:12px}
+.tips div{padding:14px 16px;border-radius:12px;background:var(--bg2)}
+@media(max-width:900px){.dash,.work{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.donut{grid-template-columns:minmax(0,1fr)}.donut svg{margin:0 auto}}
+</style>
+</head>
+<body data-base="../" data-site="budget">
+<header class="topnav" data-links='[["#overview","Overview"],["#spending","Spending"],["#goal","Savings"]]'></header>
+
+<section class="hero short">
+  <img data-photo="budget" alt="A student planning their budget with a notebook">
+  <div class="wrap">
+    <span class="kicker" id="month"></span>
+    <h1>Know where every coin goes.</h1>
+    <p class="lead">Set your money for the month, log spending in two taps and see what's safe to spend today.</p>
+    <div class="actions"><a class="btn" href="#spending">Add spending</a><a class="btn sec" href="#goal">Savings goal</a></div>
+  </div>
+</section>
+
+<section class="band" id="overview"><div class="wrap dash">
+  <div class="panel left" id="leftBox">
+    <span class="kicker">Left to spend</span>
+    <b class="big" id="left">0</b>
+    <div class="meter"><i id="meter"></i></div>
+    <p class="note" id="spentTxt"></p>
+    <p style="font-size:18px;margin:14px 0 0" id="perDay"></p>
+    <div class="row2" style="margin-top:10px">
+      <div><label for="income">Money this month</label><input id="income" type="number" min="0" step="1" data-nohot></div>
+      <div><label for="cur">Currency symbol</label><input id="cur" maxlength="4" data-nohot></div>
+    </div>
+  </div>
+  <div class="panel">
+    <span class="kicker">By category</span>
+    <div class="donut"><svg viewBox="0 0 200 200" id="ring" role="img" aria-label="Spending by category"></svg><ul class="legend" id="legend"></ul></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="spending"><div class="wrap work">
+  <form id="f" class="panel">
+    <h3>Add spending</h3>
+    <div class="quick" id="quick"></div>
+    <label for="eWhat">What for?</label><input id="eWhat" required placeholder="e.g. Bus pass">
+    <div class="row2"><div><label for="eAmt">Amount</label><input id="eAmt" type="number" min="0" step="0.01" required></div><div><label for="eCat">Category</label><select id="eCat"></select></div></div>
+    <label for="eDate">Date</label><input id="eDate" type="date">
+    <div class="actions"><button type="submit">Add</button></div>
+  </form>
+  <div class="panel">
+    <div class="sechead" style="margin-bottom:12px"><h3 style="margin:0" id="listTitle">This month</h3>
+      <label class="search" style="margin:0;min-width:200px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Search" aria-label="Search spending" data-nohot></label></div>
+    <div class="scroll"><table><thead><tr><th>Date</th><th>What</th><th>Category</th><th class="num">Amount</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    <p class="note" style="margin-top:10px">The first entries are examples. Data is saved only in this browser.</p>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="sechead"><div><span class="kicker">Limits</span><h2>Monthly limit per category</h2></div><p>Categories over their limit turn red in the chart.</p></div>
+  <div class="limits" id="limits"></div>
+</div></section>
+
+<section class="band alt" id="goal"><div class="wrap split">
+  <div class="panel goal">
+    <span class="kicker">Savings goal</span>
+    <h2 id="gHead" style="font-size:30px"></h2>
+    <div class="meter"><i id="gBar"></i></div>
+    <p id="gTxt" class="note"></p>
+    <div class="row2"><div><label for="gName">Saving for</label><input id="gName" data-nohot></div><div><label for="gAmt">Goal amount</label><input id="gAmt" type="number" min="0" data-nohot></div></div>
+    <div class="actions"><button type="button" data-add="10">+10</button><button type="button" data-add="25">+25</button><button type="button" data-add="50">+50</button><button type="button" class="sec" data-add="-10">−10</button></div>
+  </div>
+  <div><span class="kicker">Tips for you</span><h2>Based on this month</h2><div class="tips" id="tips"></div></div>
+</div></section>
+
+<footer class="foot" data-about="Student Budget is a simple monthly money planner." data-legal="A planning tool, not financial advice."></footer>
+<script src="../assets/credits.js"></script>
+<script src="../assets/site.js"></script>
+<script>
+{
+const {$,esc,load,save,toast,countUp,pad}=G;
+const now=new Date(),ym=`${now.getFullYear()}-${pad(now.getMonth()+1)}`,today=`${ym}-${pad(now.getDate())}`,day=d=>`${ym}-${pad(Math.min(d,now.getDate()))}`;
+const CATS={Food:'#0f8a5f',Transport:'#2f6fed',Rent:'#7c4dbd',Books:'#c98a00',Phone:'#12a594',Fun:'#d9452b',Other:'#8a94a0'};
+const QUICK=[['Coffee',3,'Food'],['Lunch',8,'Food'],['Bus ticket',2,'Transport'],['Groceries',25,'Food'],['Cinema',10,'Fun'],['Printing',2,'Books']];
+let s=load('budget.state',null)||{income:800,cur:'$',goal:{name:'New laptop',amt:600,have:150},items:[
+ {id:1,date:day(1),what:'Groceries',amt:62.5,cat:'Food'},{id:2,date:day(2),what:'Monthly bus pass',amt:45,cat:'Transport'},
+ {id:3,date:day(3),what:'Phone top-up',amt:20,cat:'Phone'},{id:4,date:day(4),what:'Cinema with friends',amt:14,cat:'Fun'},
+ {id:5,date:day(5),what:'Coffee and snacks',amt:18.4,cat:'Food'},{id:6,date:day(6),what:'Used textbook',amt:25,cat:'Books'},
+ {id:7,date:day(7),what:'Room rent share',amt:250,cat:'Rent'}]};
+s.limits=s.limits||{Food:250,Transport:80,Rent:300,Books:60,Phone:30,Fun:80,Other:60};
+let focus=null;
+$('eCat').innerHTML=Object.keys(CATS).map(c=>`<option>${c}</option>`).join('');$('eDate').value=today;
+$('income').value=s.income;$('cur').value=s.cur;$('gName').value=s.goal.name;$('gAmt').value=s.goal.amt;
+$('quick').innerHTML=QUICK.map(([w,a,c],i)=>`<button type="button" class="sec" data-q="${i}">${w} ${a}</button>`).join('');
+$('limits').innerHTML=Object.keys(CATS).map(c=>`<div class="card" style="padding:14px"><label for="lim-${c}"><span class="cat-dot" style="background:${CATS[c]}"></span>${c}</label><input id="lim-${c}" data-lim="${c}" type="number" min="0" value="${s.limits[c]??0}" data-nohot></div>`).join('');
+const money=v=>(v<0?'−':'')+s.cur+Math.abs(Math.round(v*100)/100).toLocaleString(undefined,{maximumFractionDigits:2});
+const arc=(a0,a1)=>{const r=80,c=100,p=a=>[c+r*Math.sin(a),c-r*Math.cos(a)],[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0} ${y0}A${r} ${r} 0 ${a1-a0>Math.PI?1:0} 1 ${x1} ${y1}`};
+function render(){
+  const items=s.items.filter(i=>i.date.startsWith(ym));
+  const spent=items.reduce((t,i)=>t+i.amt,0),left=s.income-spent,daysLeft=new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate()+1;
+  $('month').textContent=now.toLocaleDateString([], {month:'long',year:'numeric'});
+  countUp($('left'),left,money);
+  $('leftBox').classList.toggle('over',left<0);
+  $('meter').style.width=Math.min(100,s.income?spent/s.income*100:0)+'%';
+  $('spentTxt').textContent=`Spent ${money(spent)} of ${money(s.income)}`;
+  $('perDay').innerHTML=left>0?`About <b>${money(left/daysLeft)}</b> a day for the next ${daysLeft} days.`:`You are <b>${money(-left)}</b> over budget this month.`;
+  const by={};items.forEach(i=>by[i.cat]=(by[i.cat]||0)+i.amt);
+  const cats=Object.keys(CATS).filter(c=>by[c]).sort((a,b)=>by[b]-by[a]);
+  let a=0;const tot=spent||1;
+  $('ring').classList.toggle('f',!!focus);
+  $('ring').innerHTML=(cats.length?cats.map(c=>{const a1=a+by[c]/tot*Math.PI*2-0.0001,d=arc(a,a1);a=a1+0.0001;return `<path d="${d}" stroke="${CATS[c]}" stroke-width="28" fill="none" data-f="${c}" class="${focus===c?'on':''}"><title>${c}: ${money(by[c])}</title></path>`}).join(''):'<circle cx="100" cy="100" r="80" stroke="var(--bg2)" stroke-width="28" fill="none"/>')
+    +`<text x="100" y="98" text-anchor="middle" style="font:800 26px 'Plus Jakarta Sans';fill:var(--ink)">${esc(money(focus?by[focus]||0:spent))}</text><text x="100" y="122" text-anchor="middle" style="font:600 13px 'Plus Jakarta Sans';fill:var(--mute)">${focus||'spent'}</text>`;
+  $('legend').innerHTML=cats.map(c=>{const ov=s.limits[c]&&by[c]>s.limits[c];return `<li><button type="button" data-f="${c}" aria-pressed="${focus===c}"><span><i style="background:${CATS[c]}"></i>${c}</span><small class="${ov?'ov':''}">${money(by[c])}${s.limits[c]?' / '+money(s.limits[c]):''}</small></button></li>`}).join('')||'<li class="note">No spending yet.</li>';
+  const q=$('q').value.trim().toLowerCase();
+  const rows=items.filter(i=>(!focus||i.cat===focus)&&(i.what+' '+i.cat).toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  $('listTitle').textContent=focus?`${focus} this month`:'This month';
+  $('rows').innerHTML=rows.length?rows.map(i=>`<tr><td>${esc(new Date(+i.date.slice(0,4),+i.date.slice(5,7)-1,+i.date.slice(8)).toLocaleDateString([], {day:'numeric',month:'short'}))}</td><td>${esc(i.what)}</td><td><span class="cat-dot" style="background:${CATS[i.cat]||'#888'}"></span>${esc(i.cat)}</td><td class="num">${esc(money(i.amt))}</td><td><button class="ghost" data-del="${i.id}" aria-label="Delete ${esc(i.what)}">✕</button></td></tr>`).join('')
+    :'<tr><td colspan="5" class="note">Nothing found.</td></tr>';
+  const g=s.goal,p=g.amt?Math.min(100,g.have/g.amt*100):0;
+  $('gHead').textContent=`${money(g.have)} saved for ${g.name||'your goal'}`;
+  $('gBar').style.width=p+'%';
+  $('gTxt').textContent=g.amt?(g.have>=g.amt?'Goal reached. Well done!':`${Math.round(p)}% of ${money(g.amt)}. ${money(g.amt-g.have)} to go.`):'Set a goal amount to track progress.';
+  const tips=[];
+  cats.forEach(c=>{if(s.limits[c]&&by[c]>s.limits[c])tips.push(`<b>${c}</b> is ${money(by[c]-s.limits[c])} over its limit.${c==='Food'?' Cooking in batches on Sunday can cut it a lot.':c==='Fun'?' Look for free student events this week.':''}`)});
+  if(left<0)tips.push('<b>You are over budget.</b> Pause non-essential spending until next month.');
+  if(left>0&&g.amt&&g.have<g.amt)tips.push(`<b>Pay yourself first.</b> Moving ${money(Math.min(left*0.2,g.amt-g.have))} to savings now still leaves ${money(left*0.8/daysLeft)} a day.`);
+  tips.push('<b>Log the small things.</b> Coffees and snacks add up faster than you think.');
+  tips.push('<b>Ask for student discounts</b> on transport, software and phone plans.');
+  $('tips').innerHTML=tips.map(t=>`<div>${t}</div>`).join('');
+  save('budget.state',s);
+}
+function add(it){s.items.push(it);render();toast(`Added ${it.what}: ${money(it.amt)}`,()=>{s.items=s.items.filter(i=>i!==it);render()})}
+$('f').addEventListener('submit',e=>{e.preventDefault();add({id:Date.now(),date:$('eDate').value||today,what:$('eWhat').value.trim(),amt:+$('eAmt').value,cat:$('eCat').value});$('eWhat').value='';$('eAmt').value=''});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-q],[data-f],[data-del],[data-add]');if(!b)return;
+  if(b.dataset.q){const[w,a,c]=QUICK[b.dataset.q];add({id:Date.now(),date:today,what:w,amt:a,cat:c})}
+  else if(b.dataset.f){focus=focus===b.dataset.f?null:b.dataset.f;render()}
+  else if(b.dataset.del){const i=s.items.findIndex(x=>x.id===+b.dataset.del),[it]=s.items.splice(i,1);render();toast(`Deleted ${it.what}`,()=>{s.items.splice(i,0,it);render()})}
+  else if(b.dataset.add){s.goal.have=Math.max(0,s.goal.have+ +b.dataset.add);render();if(+b.dataset.add>0)toast(`Saved ${money(+b.dataset.add)} more`)}
+});
+$('q').addEventListener('input',render);
+$('income').addEventListener('input',()=>{s.income=+$('income').value||0;render()});
+$('cur').addEventListener('input',()=>{s.cur=$('cur').value;render()});
+$('gName').addEventListener('input',()=>{s.goal.name=$('gName').value;render()});
+$('gAmt').addEventListener('input',()=>{s.goal.amt=+$('gAmt').value||0;render()});
+$('limits').addEventListener('input',e=>{const c=e.target.dataset.lim;if(c){s.limits[c]=+e.target.value||0;render()}});
+render();
+}
+</script>
+<script type="module" src="../assets/hot.js"></script>
+</body>
+</html>
