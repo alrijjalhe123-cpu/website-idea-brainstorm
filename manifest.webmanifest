@@ -1,0 +1,166 @@
+{
+ "id": "./",
+ "name": "Good Works",
+ "short_name": "Good Works",
+ "description": "Free tools that help neighbours help each other: share food, give blood, volunteer, take medicines on time, budget, study and recycle.",
+ "lang": "en",
+ "dir": "auto",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#ffffff",
+ "theme_color": "#2f6fed",
+ "categories": [
+  "lifestyle",
+  "health",
+  "education",
+  "social"
+ ],
+ "icons": [
+  {
+   "src": "assets/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "assets/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "assets/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "assets/icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Share the Table",
+   "short_name": "Share the Table",
+   "description": "Post extra food so a neighbour can claim it before it goes to waste. Free, no sign-up.",
+   "url": "food-share/",
+   "icons": [
+    {
+     "src": "assets/icon-food-share.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Lend a Hand",
+   "short_name": "Lend a Hand",
+   "description": "Find local groups that need help this week and sign up for a slot in seconds.",
+   "url": "volunteer/",
+   "icons": [
+    {
+     "src": "assets/icon-volunteer.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Blood Donor Match",
+   "short_name": "Blood Donor Match",
+   "description": "Find compatible blood donors in your city, or register so patients can find you. Phone numbers are never shown.",
+   "url": "blood-donor/",
+   "icons": [
+    {
+     "src": "assets/icon-blood-donor.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "My Medicines",
+   "short_name": "My Medicines",
+   "description": "A simple daily checklist for your medicines, with a next-dose countdown and refill alerts.",
+   "url": "medicine/",
+   "icons": [
+    {
+     "src": "assets/icon-medicine.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Student Budget",
+   "short_name": "Student Budget",
+   "description": "See where your money goes, what is safe to spend today, and save toward a goal.",
+   "url": "budget/",
+   "icons": [
+    {
+     "src": "assets/icon-budget.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Study Planner",
+   "short_name": "Study Planner",
+   "description": "Turn exam dates into a calm, day-by-day revision plan with a built-in focus timer.",
+   "url": "study/",
+   "icons": [
+    {
+     "src": "assets/icon-study.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Which Bin?",
+   "short_name": "Which Bin?",
+   "description": "Search any household item to see which bin it goes in, then test yourself with a quick quiz.",
+   "url": "recycle/",
+   "icons": [
+    {
+     "src": "assets/icon-recycle.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "assets/share/app-narrow-home.jpg",
+   "sizes": "780x1688",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Good Works"
+  },
+  {
+   "src": "assets/share/app-narrow-blood-donor.jpg",
+   "sizes": "780x1688",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Blood Donor Match"
+  },
+  {
+   "src": "assets/share/app-narrow-medicine.jpg",
+   "sizes": "780x1688",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "My Medicines"
+  },
+  {
+   "src": "assets/share/app-wide-home.jpg",
+   "sizes": "1280x800",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Good Works"
+  }
+ ]
+}

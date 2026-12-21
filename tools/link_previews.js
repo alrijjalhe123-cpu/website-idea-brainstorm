@@ -1,7 +1,9 @@
-// Makes the link previews (the card people see when a page is shared in WhatsApp, X, Facebook...).
+// Makes the link previews and the installable-app files.
 //   node tools/link_previews.js
-// It draws a 1200x630 picture for each page into assets/share/, draws the site icons,
-// and writes the <meta> tags between <!-- share:start --> and <!-- share:end --> in each page.
+// It draws a 1200x630 share picture for each page into assets/share/ (the card people see when a page
+// is shared in WhatsApp, X, Facebook...), draws the app icons and install screenshots, writes
+// manifest.webmanifest, and writes the <meta> tags between <!-- share:start --> and <!-- share:end --> in each page.
+// Serve the site on port 8765 first (python3 -m http.server 8765) so it can take the screenshots.
 // Needs Playwright (npm i playwright) and an internet connection for the web fonts.
 // If the site moves to its own domain, change BASE and run it again.
 const {chromium}=require('playwright');
@@ -75,6 +77,11 @@ const meta=p=>{
 <link rel="icon" href="${up}assets/icon.svg" type="image/svg+xml">
 <link rel="icon" href="${up}assets/icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="${up}assets/icon-180.png">
+<link rel="manifest" href="${up}manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Good Works">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Good Works">
 <meta property="og:title" content="${esc(title)}">
@@ -106,12 +113,35 @@ const meta=p=>{
   fs.writeFileSync(file,h);
   console.log(out.replace(ROOT+'/',''),Math.round(fs.statSync(out).size/1024)+' KB');
  }
- // icons
+ // icons: the browser tab, the home screen, and the shortcuts menu (long-press the app icon)
+ const svgIcon=(c,s,pad)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24"><rect width="24" height="24" fill="${c}"/><g transform="translate(${12-12*pad} ${12-12*pad-.2}) scale(${pad})" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${HEART}</g></svg>`;
+ const shoot=async(html,s,file,transparent)=>{const ip=await b.newPage({viewport:{width:s,height:s}});
+  await ip.setContent(`<body style="margin:0">${html}</body>`);await ip.screenshot({path:path.join(ROOT,file),omitBackground:!!transparent});await ip.close()};
  fs.writeFileSync(path.join(ROOT,'assets/icon.svg'),logo('#2f6fed',64).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));
- for(const s of [32,180]){
-  const ip=await b.newPage({viewport:{width:s,height:s}});
-  await ip.setContent(`<body style="margin:0">${s===180?`<svg width="180" height="180" viewBox="0 0 24 24"><rect width="24" height="24" fill="#2f6fed"/><g transform="translate(4.2 4) scale(.65)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${HEART}</g></svg>`:logo('#2f6fed',s)}</body>`);
-  await ip.screenshot({path:path.join(ROOT,`assets/icon-${s}.png`),omitBackground:true});await ip.close();
- }
+ await shoot(logo('#2f6fed',32),32,'assets/icon-32.png',true);
+ await shoot(svgIcon('#2f6fed',180,.65),180,'assets/icon-180.png');
+ await shoot(svgIcon('#2f6fed',192,.65),192,'assets/icon-192.png');
+ await shoot(svgIcon('#2f6fed',512,.65),512,'assets/icon-512.png');
+ await shoot(svgIcon('#2f6fed',512,.5),512,'assets/icon-maskable-512.png'); // Android crops this to a circle
+ for(const p of PAGES.slice(1))await shoot(svgIcon(p.c,96,.6),96,`assets/icon-${p.dir}.png`);
+ // screenshots for the install window (Android and desktop Chrome show them)
+ const shots=[];
+ for(const [w,h,dpr,form,pages] of [[390,844,2,'narrow',['','blood-donor/','medicine/']],[1280,800,1,'wide',['']]]){
+  const ctx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:dpr});
+  await ctx.route('**/assets/config.js',r=>r.fulfill({contentType:'text/javascript',body:'window.GOOD_DB={url:"",key:""}'}));
+  for(const pg of pages){const sp=await ctx.newPage();await sp.goto('http://localhost:8765/'+pg+'?lang=en');await sp.waitForTimeout(1500);
+   const f=`assets/share/app-${form}-${(pg||'home').replace('/','')}.jpg`;await sp.screenshot({path:path.join(ROOT,f),type:'jpeg',quality:80});
+   shots.push({src:f,sizes:`${w*dpr}x${h*dpr}`,type:'image/jpeg',form_factor:form,label:PAGES.find(x=>x.dir+'/'===pg||(!pg&&!x.dir)).title});await sp.close()}
+  await ctx.close()}
+ const manifest={
+  id:'./',name:'Good Works',short_name:'Good Works',
+  description:'Free tools that help neighbours help each other: share food, give blood, volunteer, take medicines on time, budget, study and recycle.',
+  lang:'en',dir:'auto',start_url:'./',scope:'./',display:'standalone',orientation:'any',
+  background_color:'#ffffff',theme_color:'#2f6fed',categories:['lifestyle','health','education','social'],
+  icons:[{src:'assets/icon-192.png',sizes:'192x192',type:'image/png'},{src:'assets/icon-512.png',sizes:'512x512',type:'image/png'},
+   {src:'assets/icon-maskable-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'},{src:'assets/icon.svg',sizes:'any',type:'image/svg+xml'}],
+  shortcuts:PAGES.slice(1).map(p=>({name:p.title,short_name:p.title,description:p.desc,url:p.dir+'/',icons:[{src:`assets/icon-${p.dir}.png`,sizes:'96x96',type:'image/png'}]})),
+  screenshots:shots};
+ fs.writeFileSync(path.join(ROOT,'manifest.webmanifest'),JSON.stringify(manifest,null,1)+'\n');
  await b.close();
 })();

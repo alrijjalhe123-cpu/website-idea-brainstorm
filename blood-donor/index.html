@@ -11,6 +11,11 @@
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Good Works">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Good Works">
 <meta property="og:title" content="Blood Donor Match · Good Works">
@@ -232,7 +237,7 @@ $('last').addEventListener('input',()=>{const v=$('last').value;if(!v){$('eligOu
   const n=parse(v);n.setDate(n.getDate()+56);const d=Math.ceil((n-day(0))/864e5);
   $('eligOut').innerHTML=d<=0?'<b style="color:var(--ok)">You can donate now</b>It has been more than 56 days.':`<b>${n.toLocaleDateString(G.loc, {weekday:'short',day:'numeric',month:'long'})}</b>${T(d===1?'{n} day to go.':'{n} days to go.',{n:d})}`});
 render();
-if(db.on){pull();setInterval(pull,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
+if(db.on){pull();setInterval(pull,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});addEventListener('online',pull)}
 }
 </script>
 <script type="module" src="../assets/hot.js"></script>

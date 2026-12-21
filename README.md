@@ -54,6 +54,17 @@ name and a short description. The pictures are in `assets/share/`, and the tags 
 `<!-- share:start -->` and `<!-- share:end -->` in each page. Both are made by `node tools/link_previews.js`.
 Run it again after changing a description, or set `BASE` in it first if the site moves to its own domain.
 
+## Install as an app
+
+Good Works can be installed on a phone or computer and opens like an app, even without internet.
+On Android and in Chrome or Edge, press **Install app** in the top menu. On iPhone and iPad the same button
+shows how to use Safari's Share → Add to Home Screen. Long-press the app icon on Android to jump straight to a tool.
+
+- `manifest.webmanifest`: the app's name, icons, colours, shortcuts and screenshots
+- `sw.js`: keeps a copy of the pages so they open offline. Pages and scripts always try the network first,
+  so changes show at once. The shared boards still need internet to load new posts.
+- The icons and install screenshots are made by `node tools/link_previews.js` (with the site served on port 8765).
+
 ## Run it
 
 Open `index.html` in a browser, or serve the folder:

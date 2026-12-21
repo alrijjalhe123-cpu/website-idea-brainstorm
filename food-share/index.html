@@ -11,6 +11,11 @@
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Good Works">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Good Works">
 <meta property="og:title" content="Share the Table · Good Works">
@@ -211,7 +216,7 @@ $('list').addEventListener('click',async e=>{const b=e.target.closest('button');
 $('types').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){type=b.dataset.t;render()}});
 $('q').addEventListener('input',render);$('sort').addEventListener('change',render);
 render();
-if(db.on){pull();setInterval(pull,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
+if(db.on){pull();setInterval(pull,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});addEventListener('online',pull)}
 else setInterval(render,60000);
 }
 </script>

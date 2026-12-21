@@ -49,6 +49,7 @@ if(nav){
     <nav aria-label="Page sections">${links.map(([h,t])=>`<a class="hide-s" href="${h}">${esc(t)}</a>`).join('')}
       <div class="menu"><button type="button" aria-expanded="false" aria-haspopup="true">Projects <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
       <ul>${SITES.map(s=>`<li><a href="${base}${s.dir}/index.html" ${s.dir===cur?'aria-current="page"':''}><span style="background:${s.c}"></span>${s.name}</a></li>`).join('')}</ul></div>
+      <button type="button" class="install" hidden aria-label="Install app" title="Install app"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Install app</span></button>
       <button type="button" class="lang" data-noi18n lang="${I.ar?'en':'ar'}" aria-label="${I.ar?'Switch to English':'التبديل إلى العربية'}">${I.ar?'English':'العربية'}</button>
     </nav></div>`;
   nav.querySelector('.lang').onclick=()=>I.set(I.ar?'en':'ar');
@@ -57,6 +58,35 @@ if(nav){
   document.addEventListener('click',()=>{m.classList.remove('open');b.setAttribute('aria-expanded','false')});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){m.classList.remove('open');b.setAttribute('aria-expanded','false')}});
 }
+
+/* ---- installable app ---- */
+// The service worker keeps a copy of the pages so the installed app opens without internet.
+if('serviceWorker' in navigator&&(location.protocol==='https:'||new URLSearchParams(location.search).has('sw')))
+  addEventListener('load',()=>navigator.serviceWorker.register(base+'sw.js').catch(()=>{}));
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const ib=nav&&nav.querySelector('.install');
+let ask=null;
+if(ib&&!standalone()){
+  // Android and desktop Chrome/Edge offer an install prompt; iPhone and iPad need the Share menu
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;ib.hidden=false});
+  if(ios)ib.hidden=false;
+  ib.onclick=async()=>{
+    if(ask){ask.prompt();const r=await ask.userChoice;ask=null;if(r.outcome==='accepted')ib.hidden=true;return}
+    let d=document.getElementById('dInstall');
+    if(!d){d=document.createElement('dialog');d.id='dInstall';
+      const T=G.t,share='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
+      d.innerHTML=`<div class="dh"><h2 style="font-size:24px">${T('Install Good Works')}</h2></div><div class="db">
+        <ol class="steps-ios"><li>${T('Tap the <b>Share</b> button {icon} in Safari.',{icon:share})}</li>
+        <li>${T('Choose <b>Add to Home Screen</b>.')}</li><li>${T('Tap <b>Add</b>. Good Works opens like an app, even without internet.')}</li></ol>
+        <div class="actions"><button type="button">${T('Done')}</button></div></div>`;
+      d.querySelector('.actions button').onclick=()=>d.close();d.onclick=e=>{if(e.target===d)d.close()};document.body.append(d)}
+    d.showModal();
+  };
+  addEventListener('appinstalled',()=>{ib.hidden=true;G.toast(G.t('Good Works is installed. Open it from your home screen.'))});
+}
+addEventListener('offline',()=>G.toast(G.t('You are offline. Your tools still work; shared boards update when you are back.')));
+addEventListener('online',()=>G.toast(G.t('Back online')));
 
 /* ---- footer ---- */
 const foot=document.querySelector('footer.foot');
