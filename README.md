@@ -19,9 +19,9 @@ Plain HTML, CSS and JavaScript. There's no build step and nothing to install.
 - `index.html`: home page
 - `assets/site.css`: shared design (colours, buttons, cards, nav, footer)
 - `assets/site.js`: shared helpers (top menu, footer, toasts, saving, photos)
-- `assets/img/`: the illustrations (SVG), and any real photos you add (see `assets/img/README.md`)
+- `assets/img/`: the photos (from Unsplash), plus fallback drawings (see `assets/img/README.md`)
 - `tools/draw_illustrations.py`: draws all the illustrations; run `python3 tools/draw_illustrations.py` after changing it
-- `assets/credits.js`: credits for any real photos
+- `assets/credits.js`: the list of photos and their credits
 - `assets/config.js` and `assets/db.js`: connection to the shared database (optional)
 - `supabase/`: the database setup script and a step-by-step guide
 
@@ -46,6 +46,6 @@ You can also publish it with GitHub Pages (Settings → Pages → deploy from th
 
 ## Ideas for next steps
 
-- Swap some illustrations for real photos of your community
+- Swap the stock photos for real photos of your own community
 - Add sign-in or a captcha if the shared boards get spam
 - Remove or replace the sample data before real use

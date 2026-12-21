@@ -62,7 +62,9 @@ if(foot){
     <div><a class="brand" href="${base}index.html"><i style="background:${site?site.c:'#2f6fed'}">${LOGO}</i>Good Works</a><p>${esc(foot.dataset.about||'Small, free tools that help neighbours, students and families every day.')}</p></div>
     <div><h4>Community</h4><ul>${SITES.slice(0,3).map(s=>`<li><a href="${base}${s.dir}/index.html">${s.name}</a></li>`).join('')}</ul></div>
     <div><h4>Everyday life</h4><ul>${SITES.slice(3).map(s=>`<li><a href="${base}${s.dir}/index.html">${s.name}</a></li>`).join('')}</ul></div>
-    <div class="legal" id="credits">${esc(foot.dataset.legal||'')} Everything you enter is saved only in your own browser.</div></div>`;
+    <div class="legal" id="credits">${esc(foot.dataset.legal||'')} ${(()=>{const on=window.GOOD_DB&&GOOD_DB.url,site=document.body.dataset.site;
+      if(!site)return on?'Food, volunteering and blood donor boards are shared with everyone. The other tools save only in your own browser.':'Everything you enter is saved only in your own browser.';
+      return on&&['food-share','volunteer','blood-donor'].includes(site)?'Posts on this board are shared with everyone who visits.':'Everything you enter is saved only in your own browser.'})()}</div></div>`;
 }
 
 /* ---- pictures: photo if credited in credits.js, else the drawing ---- */

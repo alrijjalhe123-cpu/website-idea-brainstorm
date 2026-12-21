@@ -1,10 +1,12 @@
 # Pictures
 
-Every picture spot has a drawing (`name.svg`), made by `tools/draw_illustrations.py`.
-To change a drawing, edit that script and run `python3 tools/draw_illustrations.py`.
+Every picture spot uses a real photo (`name.jpg`) from [Unsplash](https://unsplash.com), free to use under the
+[Unsplash License](https://unsplash.com/license). The photos are listed in `assets/credits.js`.
 
-To use a real photo instead, put a JPG with the same name in this folder (for example `home.jpg`)
-**and** add it to `assets/credits.js` (see below). Wide photos about 1920 px wide look best.
+To change a photo, replace the JPG with one of the same name (about 1600 px wide, under 400 KB)
+and update its entry in `assets/credits.js`. Your own photos of real local people and places will look best of all.
+
+The old drawings (`name.svg`, made by `tools/draw_illustrations.py`) are only used if a photo is missing.
 
 | File name | Where it appears |
 |---|---|
@@ -24,7 +26,7 @@ To use a real photo instead, put a JPG with the same name in this folder (for ex
 | recycle.jpg | Which Bin?, top photo and home page card |
 | recycle-2.jpg | Which Bin?, "Why it matters" |
 
-Add each photo to `assets/credits.js` so it is used and credited, for example:
+Each photo must be listed in `assets/credits.js` to be used, for example:
 
 ```js
 window.PHOTO_CREDITS={
