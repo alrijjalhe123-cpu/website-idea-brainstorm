@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blood Donor Match</title>
 <meta name="claude:search" content="A blood donor matching site. Pick the patient's blood type and city to see every compatible donor and whether they can give again after the 56-day wait. Post urgent requests that show how many donors match, register as a donor, check when you can donate next, and explore an interactive blood type compatibility chart. Professional deep red design with a photo hero, like a blood bank or donor registry.">
+<script src="../assets/i18n/ar.js"></script>
+<script src="../assets/i18n.js"></script>
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 :root{--accent:#b3122e}
@@ -24,7 +26,7 @@
 .who p{margin:0;color:var(--mute);font-size:14px}
 .res .r{display:flex;gap:8px;align-items:center}
 .reqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px}
-.req{border-left:4px solid var(--accent)}
+.req{border-inline-start:4px solid var(--accent)}
 .req h3{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .req p{margin:4px 0;color:var(--mute);font-size:15px}
 .chart td,.chart th{text-align:center;padding:10px 6px;cursor:default}
@@ -34,6 +36,7 @@
 .chart td.y.hl{background:var(--accent);color:#fff}
 .elig b{font-size:30px;letter-spacing:-.02em;display:block}
 @media(max-width:860px){.finder{grid-template-columns:minmax(0,1fr)}}
+[dir=rtl] .drop>span,[dir=rtl] #types button,[dir=rtl] #chart th+th,[dir=rtl] #chart th button{direction:ltr;unicode-bidi:isolate}
 </style>
 </head>
 <body data-base="../" data-site="blood-donor">
@@ -113,9 +116,9 @@
 <script src="../assets/db.js"></script>
 <script>
 {
-const {$,esc,load,save,toast,countUp,ds,day,parse,db}=G;
+const {$,esc,load,save,toast,countUp,ds,day,parse,db}=G,T=G.t;
 const TYPES=['O-','O+','A-','A+','B-','B+','AB-','AB+'];
-const nice=t=>t.replace('-','−');
+const niceTxt=t=>G.ar?'\u2066'+t.replace('-','−')+'\u2069':t.replace('-','−'),nice=t=>G.ar?'<bdi dir="ltr">'+t.replace('-','−')+'</bdi>':t.replace('-','−');// keep "A+" left to right inside Arabic
 const GIVES={'O-':TYPES,'O+':['O+','A+','B+','AB+'],'A-':['A-','A+','AB-','AB+'],'A+':['A+','AB+'],'B-':['B-','B+','AB-','AB+'],'B+':['B+','AB+'],'AB-':['AB-','AB+'],'AB+':['AB+']};
 const from=t=>TYPES.filter(d=>GIVES[d].includes(t));
 let donors=db.on?[]:(load('blood.donors',null)||[
@@ -143,27 +146,27 @@ async function pull(){
   }catch(e){console.error(e);failed=true}
   loading=false;render();
 }
-const opts=TYPES.map(t=>`<option value="${t}">${nice(t)}</option>`).join('');$('dType').innerHTML=opts;$('rType').innerHTML=opts;
+const opts=TYPES.map(t=>`<option value="${t}">${niceTxt(t)}</option>`).join('');$('dType').innerHTML=opts;$('rType').innerHTML=opts;
 const nextDate=d=>{if(!d.last)return null;const n=parse(d.last);n.setDate(n.getDate()+56);return n};
 const ready=d=>{const n=nextDate(d);return !n||n<=day(0)};
-const ago=t=>{const h=Math.round((Date.now()-t)/36e5);return h<1?'just now':h<24?h+' h ago':Math.round(h/24)+' d ago'};
+const ago=t=>{const h=Math.round((Date.now()-t)/36e5);return h<1?T('just now'):h<24?T('{n} h ago',{n:h}):T('{n} d ago',{n:Math.round(h/24)})};
 function render(){
   $('types').innerHTML=TYPES.map(t=>`<button data-t="${t}" aria-pressed="${t===need}">${nice(t)}</button>`).join('');
   $('cities').innerHTML=[...new Set(donors.map(d=>d.city))].map(c=>`<option value="${esc(c)}">`).join('');
   const city=$('city').value.trim().toLowerCase(),only=$('readyOnly').checked;
-  $('canGet').innerHTML=`A <b>${nice(need)}</b> patient can receive from <b>${from(need).map(nice).join(', ')}</b>.`;
+  $('canGet').innerHTML=T('A <b>{t}</b> patient can receive from <b>{list}</b>.',{t:nice(need),list:from(need).map(nice).join(G.ar?'، ':', ')});
   const list=donors.filter(d=>from(need).includes(d.type)&&(!city||d.city.toLowerCase().includes(city))&&(!only||ready(d))).sort((a,b)=>ready(b)-ready(a)||a.name.localeCompare(b.name));
   countUp($('count'),list.filter(ready).length);
-  $('countTxt').textContent=`${nice(need)}-compatible donors ready to help${city?' in '+$('city').value.trim():''}`;
+  $('countTxt').innerHTML=city?T('{t}-compatible donors ready to help in {city}',{t:nice(need),city:esc($('city').value.trim())}):T('{t}-compatible donors ready to help',{t:nice(need)});
   $('res').innerHTML=loading?'<div class="empty"><b>Loading donors…</b></div>'
     :failed?'<div class="empty"><b>Couldn\'t load donors</b>Check your connection. <button type="button" class="sec" id="retry" style="margin-top:12px">Try again</button></div>'
     :list.length?list.map(d=>{const ok=ready(d),n=nextDate(d);
-    return `<div class="res"><div class="who"><span class="drop"><span>${nice(d.type)}</span></span><div><b>${esc(d.name)}</b><p>${esc(d.city)}${mineD(d)?' · You':''}</p></div></div>
-    <div class="r"><span class="badge ${ok?'ok':'mute'}">${ok?'Ready to give':'Ready '+n.toLocaleDateString([], {month:'short',day:'numeric'})}</span>${mineD(d)?`<button class="ghost" data-rm="${d.id}">Remove me</button>`:''}</div></div>`}).join('')
+    return `<div class="res"><div class="who"><span class="drop"><span>${nice(d.type)}</span></span><div><b>${esc(d.name)}</b><p>${esc(T(d.city))}${mineD(d)?' · '+T('You'):''}</p></div></div>
+    <div class="r"><span class="badge ${ok?'ok':'mute'}">${ok?T('Ready to give'):T('Ready {date}',{date:n.toLocaleDateString(G.loc, {month:'short',day:'numeric'})})}</span>${mineD(d)?`<button class="ghost" data-rm="${d.id}">Remove me</button>`:''}</div></div>`}).join('')
     :'<div class="empty"><b>No matching donors yet</b>Share this page so more people register.</div>';
   $('reqs').innerHTML=reqs.length?reqs.sort((a,b)=>b.at-a.at).map(r=>{const m=donors.filter(d=>from(r.type).includes(d.type)&&ready(d)&&d.city.toLowerCase()===r.city.toLowerCase()).length;
-    return `<article class="card req lift"><h3><span>${nice(r.type)} · ${esc(r.units)} units</span><span class="badge warn">${ago(r.at)}</span></h3>
-    <p>${esc(r.hosp)}, ${esc(r.city)}</p><p>Call: <a href="tel:${esc(r.phone.replace(/[^\d+]/g,''))}">${esc(r.phone)}</a></p><p><b style="color:var(--ink)">${m}</b> ready donor${m===1?'':'s'} match in ${esc(r.city)}</p>
+    return `<article class="card req lift"><h3><span>${T('{t} · {n} units',{t:nice(r.type),n:esc(r.units)})}</span><span class="badge warn">${ago(r.at)}</span></h3>
+    <p>${esc(T(r.hosp))}${G.ar?'، ':', '}${esc(T(r.city))}</p><p>Call: <a class="ltr" href="tel:${esc(r.phone.replace(/[^\d+]/g,''))}">${esc(r.phone)}</a></p><p>${T(m===1?'<b>{n}</b> ready donor matches in {city}':'<b>{n}</b> ready donors match in {city}',{n:m,city:esc(T(r.city))})}</p>
     <div class="actions" style="margin-top:12px"><button data-see="${esc(r.type)}|${esc(r.city)}">See donors</button>${canResolve(r)?`<button class="ghost" data-done="${r.id}">Mark resolved</button>`:''}</div></article>`}).join('')
     :'<div class="empty"><b>No urgent requests</b>Good news. Post one if someone needs blood.</div>';
   const H=hl;
@@ -176,7 +179,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   if(b.dataset.t){need=b.dataset.t;render()}
   if(b.id==='retry'){loading=true;render();pull()}
   if(b.id==='askDonors'){$('rType').value=need;$('rCity').value=$('city').value.trim();$('dReq').showModal()}
-  if(b.dataset.rm){const d=donors.find(d=>d.id===+b.dataset.rm);if(!confirm('Remove yourself from the donor list?'))return;
+  if(b.dataset.rm){const d=donors.find(d=>d.id===+b.dataset.rm);if(!confirm(T('Remove yourself from the donor list?')))return;
     if(db.on){if(await db.run(()=>db.rpc('delete_blood_donor',{p_id:d.id,p_token:db.token('donor:'+d.id)}))===undefined)return;db.forget('donor:'+d.id);await pull()}
     else{db.forget('donor:'+d.id);donors=donors.filter(x=>x!==d);render()}
     toast('You were removed from the donor list')}
@@ -204,7 +207,7 @@ $('rf').addEventListener('submit',async e=>{if(e.submitter?.value!=='ok')return;
   toast('Request posted');$('requests').scrollIntoView()});
 $('last').addEventListener('input',()=>{const v=$('last').value;if(!v){$('eligOut').textContent='';return}
   const n=parse(v);n.setDate(n.getDate()+56);const d=Math.ceil((n-day(0))/864e5);
-  $('eligOut').innerHTML=d<=0?'<b style="color:var(--ok)">You can donate now</b>It has been more than 56 days.':`<b>${n.toLocaleDateString([], {weekday:'short',day:'numeric',month:'long'})}</b>${d} day${d===1?'':'s'} to go.`});
+  $('eligOut').innerHTML=d<=0?'<b style="color:var(--ok)">You can donate now</b>It has been more than 56 days.':`<b>${n.toLocaleDateString(G.loc, {weekday:'short',day:'numeric',month:'long'})}</b>${T(d===1?'{n} day to go.':'{n} days to go.',{n:d})}`});
 render();
 if(db.on){pull();setInterval(pull,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
 }

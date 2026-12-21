@@ -5,16 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Study Planner</title>
 <meta name="claude:search" content="An exam study planner that turns exam dates into a day-by-day revision schedule, with harder and closer exams getting more sessions and a final review the day before each exam. Students add exams, set sessions per day and a rest day, tick off sessions, and use a built-in focus timer that marks a session done when it ends. Professional golden yellow design with a photo header, like a revision timetable or study app.">
+<script src="../assets/i18n/ar.js"></script>
+<script src="../assets/i18n.js"></script>
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 :root{--accent:#c98a00;--accent-ink:#1d1600}
 .exams{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x mandatory}
 .ex{flex:0 0 220px;scroll-snap-align:start;position:relative;border-top:5px solid var(--c)}
 .ex .d{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1}
-.ex .d small{font-size:16px;color:var(--mute);font-weight:600;margin-left:4px}
+.ex .d small{font-size:16px;color:var(--mute);font-weight:600;margin-inline-start:4px}
 .ex b{display:block;font-size:18px;margin-top:8px}
 .ex span{font-size:14px;color:var(--mute)}
-.ex button{position:absolute;top:8px;right:6px}
+.ex button{position:absolute;top:8px;inset-inline-end:6px}
 .ex.add{display:grid;place-items:center;border:1.5px dashed var(--line);background:transparent;color:var(--mute);font-weight:700;cursor:pointer;min-height:150px;border-top-width:1.5px}
 .ex.add:hover{border-color:var(--accent);color:var(--ink)}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:28px;align-items:start}
@@ -22,7 +24,8 @@
 .prog .t{flex:1;height:10px;background:var(--bg2);border-radius:9px;overflow:hidden}.prog .t i{display:block;height:100%;background:var(--accent);transition:width .4s}
 .day{padding:18px 0;border-top:1px solid var(--line)}
 .day h3{display:flex;gap:10px;align-items:center;margin-bottom:10px}
-.day.today h3::after{content:"Today";font-size:12px;font-weight:800;background:var(--accent);color:var(--accent-ink);padding:3px 8px;border-radius:999px}
+.day.today h3::after{content:var(--today,"Today");font-size:12px;font-weight:800;background:var(--accent);color:var(--accent-ink);padding:3px 8px;border-radius:999px}
+[dir=rtl]{--today:"اليوم"}
 .task{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;min-height:48px}
 .task:hover{background:var(--bg2)}
 .task input{width:22px;height:22px;min-height:0;accent-color:var(--accent);flex:none;cursor:pointer}
@@ -105,10 +108,10 @@ aside{position:sticky;top:84px;display:grid;gap:16px}
 <script src="../assets/site.js"></script>
 <script>
 {
-const {$,esc,load,save,toast,ds,day,parse}=G;
+const {$,esc,load,save,toast,ds,day,parse}=G,T=G.t;
 const COLORS=['#e5484d','#2f6fed','#0f8a5f','#f76b15','#8e4ec6','#12a594','#d6409f'];
 let s=load('study.state',null)||{hours:3,rest:'5',done:{},exams:[
- {id:1,sub:'Mathematics',date:ds(day(6)),hard:3},{id:2,sub:'Biology',date:ds(day(10)),hard:2},{id:3,sub:'English',date:ds(day(14)),hard:1}]};
+ {id:1,sub:T('Mathematics'),date:ds(day(6)),hard:3},{id:2,sub:T('Biology'),date:ds(day(10)),hard:2},{id:3,sub:T('English'),date:ds(day(14)),hard:1}]};
 s.focusCount=s.focusCount||0;
 let shown=5;
 $('hours').value=s.hours;$('rest').value=s.rest;
@@ -139,18 +142,18 @@ function plan(){
 function render(){
   const ex=[...s.exams].sort((a,b)=>a.date.localeCompare(b.date));
   $('exList').innerHTML=ex.map(e=>{const d=Math.round((parse(e.date)-day(0))/864e5);
-    return `<div class="card ex" style="--c:${col(e.id)}"><button class="ghost" data-del="${e.id}" aria-label="Remove ${esc(e.sub)}">✕</button>
-    <div class="d">${d<0?'Done':d===0?'Today':d}${d>0?`<small>day${d===1?'':'s'}</small>`:''}</div><b>${esc(e.sub)}</b><span>${esc(parse(e.date).toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'}))} · ${['','Easy','Medium','Hard'][e.hard]}</span></div>`}).join('')
+    return `<div class="card ex" style="--c:${col(e.id)}"><button class="ghost" data-del="${e.id}" aria-label="${esc(T('Remove {x}',{x:T(e.sub)}))}">✕</button>
+    <div class="d">${d<0?T('Done'):d===0?T('Today'):d}${d>0?`<small>${T(d===1?'day':'days')}</small>`:''}</div><b>${esc(T(e.sub))}</b><span>${esc(parse(e.date).toLocaleDateString(G.loc, {weekday:'short',day:'numeric',month:'short'}))} · ${T(['','Easy','Medium','Hard'][e.hard])}</span></div>`}).join('')
     +'<button type="button" class="ex add" id="addCard">+ Add exam</button>';
   const days=plan();let all=0,dn=0;
   days.forEach(d=>d.tasks.forEach((t,j)=>{all++;if(s.done[d.key+'#'+j+'#'+t.e.id])dn++}));
-  $('days').innerHTML=days.length?days.slice(0,shown).map((d,i)=>`<div class="day ${i===0?'today':''}"><h3>${d.date.toLocaleDateString([], {weekday:'long',day:'numeric',month:'short'})}</h3>
+  $('days').innerHTML=days.length?days.slice(0,shown).map((d,i)=>`<div class="day ${i===0?'today':''}"><h3>${d.date.toLocaleDateString(G.loc, {weekday:'long',day:'numeric',month:'short'})}</h3>
     ${d.off?'<p class="note">Rest day. Sleep, walk, see friends.</p>':d.tasks.map((t,j)=>{const k=d.key+'#'+j+'#'+t.e.id,c=!!s.done[k],id='t'+k.replace(/\W/g,'');
-      return `<div class="task ${c?'done':''}"><input type="checkbox" id="${id}" data-k="${esc(k)}" ${c?'checked':''} data-nohot><i class="dot" style="background:${col(t.e.id)}"></i><label for="${id}"><b>${esc(t.e.sub)}</b> · ${t.label}</label>${c?'':`<button type="button" class="sec" data-focus="${esc(k)}" data-name="${esc(t.e.sub+': '+t.label)}">Focus</button>`}</div>`}).join('')}</div>`).join('')
+      return `<div class="task ${c?'done':''}"><input type="checkbox" id="${id}" data-k="${esc(k)}" ${c?'checked':''} data-nohot><i class="dot" style="background:${col(t.e.id)}"></i><label for="${id}"><b>${esc(T(t.e.sub))}</b> · ${T(t.label)}</label>${c?'':`<button type="button" class="sec" data-focus="${esc(k)}" data-name="${esc(T(t.e.sub)+': '+T(t.label))}">${T('Focus')}</button>`}</div>`}).join('')}</div>`).join('')
     :'<div class="empty"><b>No upcoming exams</b>Add an exam to build your plan.</div>';
   $('more').hidden=days.length<=shown;
-  $('prog').style.width=(all?dn/all*100:0)+'%';$('progTxt').textContent=all?`${dn}/${all} sessions`:'';
-  $('tCount').textContent=s.focusCount?`${s.focusCount} focus session${s.focusCount===1?'':'s'} completed`:'';
+  $('prog').style.width=(all?dn/all*100:0)+'%';$('progTxt').textContent=all?T('{a}/{b} sessions',{a:dn,b:all}):'';
+  $('tCount').textContent=s.focusCount?T(s.focusCount===1?'{n} focus session completed':'{n} focus sessions completed',{n:s.focusCount}):'';
   save('study.state',s);
 }
 /* ---- focus timer ---- */
@@ -160,10 +163,10 @@ function drawT(){const m=Math.floor(leftS/60),sec=leftS%60;$('tTxt').textContent
   $('tArc').style.strokeDashoffset=C*(1-leftS/(len*60));$('tMode').textContent=tick?(len===5?'Break':'Focusing'):leftS<len*60?'Paused':'Ready';
   $('tStart').textContent=tick?'Pause':leftS<len*60?'Resume':'Start';
   document.querySelectorAll('[data-len]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.len===len));
-  document.title=tick?`${$('tTxt').textContent} · Study Planner`:'Study Planner'}
+  document.title=tick?`${$('tTxt').textContent} · ${T('Study Planner')}`:T('Study Planner')}
 function stop(){clearInterval(tick);tick=null}
 function finish(){stop();leftS=len*60;
-  if(len!==5){s.focusCount++;if(target){s.done[target.k]=true;toast(`Session done: ${target.name}. Take a 5 minute break.`)}else toast('Focus session done. Take a 5 minute break.');target=null;$('tOn').textContent='Great work. Pick the next session.';render()}
+  if(len!==5){s.focusCount++;if(target){s.done[target.k]=true;toast(T('Session done: {x}. Take a 5 minute break.',{x:target.name}))}else toast('Focus session done. Take a 5 minute break.');target=null;$('tOn').textContent='Great work. Pick the next session.';render()}
   else toast('Break over. Ready for the next session?');drawT()}
 $('tStart').onclick=()=>{if(tick){stop();drawT();return}const end=Date.now()+leftS*1000;tick=setInterval(()=>{leftS=Math.max(0,Math.round((end-Date.now())/1000));if(!leftS)finish();else drawT()},250);drawT()};
 $('tReset').onclick=()=>{stop();leftS=len*60;drawT()};
@@ -174,8 +177,8 @@ $('openAdd').onclick=openAdd;
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='addCard')openAdd();
-  if(b.dataset.del){const i=s.exams.findIndex(x=>x.id===+b.dataset.del),[x]=s.exams.splice(i,1);render();toast(`${x.sub} removed`,()=>{s.exams.splice(i,0,x);render()})}
-  if(b.dataset.focus){target={k:b.dataset.focus,name:b.dataset.name};stop();if(len===5)len=25;leftS=len*60;$('tOn').textContent='Now: '+b.dataset.name;drawT();$('tStart').click();if(innerWidth<900)$('focus').scrollIntoView()}
+  if(b.dataset.del){const i=s.exams.findIndex(x=>x.id===+b.dataset.del),[x]=s.exams.splice(i,1);render();toast(T('{name} removed',{name:T(x.sub)}),()=>{s.exams.splice(i,0,x);render()})}
+  if(b.dataset.focus){target={k:b.dataset.focus,name:b.dataset.name};stop();if(len===5)len=25;leftS=len*60;$('tOn').textContent=T('Now: {x}',{x:b.dataset.name});drawT();$('tStart').click();if(innerWidth<900)$('focus').scrollIntoView()}
 });
 $('days').addEventListener('change',e=>{const k=e.target.dataset.k;if(k){s.done[k]=e.target.checked;render();if(e.target.checked)toast('Nice! Session ticked off.')}});
 $('more').onclick=()=>{shown+=7;render()};

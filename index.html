@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Good Works</title>
 <meta name="claude:search" content="Good Works is a home page for seven free community websites: food sharing, volunteering, blood donor matching, medicine reminders, a student budget, an exam study planner and a recycling guide. Visitors filter and search the projects, which are shown as photo cards, and read how the tools work. Clean professional design with a full-width photo hero, like a nonprofit or civic tech portfolio.">
+<script src="assets/i18n/ar.js"></script>
+<script src="assets/i18n.js"></script>
 <link rel="stylesheet" href="assets/site.css">
 <style>
 :root{--accent:#2f6fed}
@@ -15,8 +17,8 @@
 .proj .pic{position:relative;aspect-ratio:16/10;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 40%,#000));overflow:hidden}
 .proj .pic img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
 .proj:hover .pic img{transform:scale(1.05)}
-.proj .pic .badge{position:absolute;left:14px;top:14px;background:#fffffff0;color:#101418}
-.proj .pic svg.ic{position:absolute;right:16px;bottom:14px;width:44px;height:44px;padding:10px;border-radius:12px;background:var(--c);color:#fff}
+.proj .pic .badge{position:absolute;inset-inline-start:14px;top:14px;background:#fffffff0;color:#101418}
+.proj .pic svg.ic{position:absolute;inset-inline-end:16px;bottom:14px;width:44px;height:44px;padding:10px;border-radius:12px;background:var(--c);color:#fff}
 .proj .body{padding:20px 22px 22px;display:flex;flex-direction:column;flex:1}
 .proj h3{font-size:21px;margin-bottom:6px}
 .proj p{color:var(--mute);margin:0 0 16px;font-size:15px}
@@ -101,7 +103,7 @@
 <script src="assets/site.js"></script>
 <script>
 {
-const {SITES,$,esc,countUp}=G;
+const {SITES,$,esc,countUp}=G,T=G.t;
 const INFO={
  'food-share':{cat:'Community',p:'Neighbours post extra food so others can claim it before it goes to waste.',f:['Post food in seconds','Live pickup countdown','Claim with one tap'],ic:'<path d="M4 11h16M6 11a6 6 0 0 1 12 0M3 15h18l-2 4H5z"/>'},
  'volunteer':{cat:'Community',p:'Find local groups that need help this week and sign up for a slot.',f:['Filter by cause and day','Live spots left','Track your impact hours'],ic:'<circle cx="9" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 20c0-2.5 1.5-4.5 4-4.5s3 1.5 3 4.5"/>'},
@@ -116,11 +118,11 @@ const arrow='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
 function render(){
   $('cats').innerHTML=CATS.map(c=>`<button class="chip" data-c="${c}" aria-pressed="${c===cat}">${c}</button>`).join('');
   const q=$('q').value.trim().toLowerCase();
-  const list=SITES.filter(s=>{const i=INFO[s.dir];return (cat==='All'||i.cat===cat)&&(s.name+' '+i.p+' '+i.f.join(' ')+' '+s.d).toLowerCase().includes(q)});
+  const list=SITES.filter(s=>{const i=INFO[s.dir];const words=[s.name,i.p,...i.f,s.d,i.cat];return (cat==='All'||i.cat===cat)&&(words.join(' ')+' '+words.map(w=>T(w)).join(' ')).toLowerCase().includes(q)});
   $('grid').innerHTML=list.length?list.map(s=>{const i=INFO[s.dir];return `<a class="proj lift" href="${s.dir}/index.html" style="--c:${s.c}">
     <div class="pic"><img src="${G.pic(s.dir)}" alt="" loading="lazy"><span class="badge">${i.cat}</span>
     <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${i.ic}</svg></div>
-    <div class="body"><h3>${esc(s.name)}</h3><p>${i.p}</p><ul>${i.f.map(x=>`<li>${x}</li>`).join('')}</ul><span class="go">Open ${esc(s.name)} ${arrow}</span></div></a>`}).join('')
+    <div class="body"><h3>${esc(s.name)}</h3><p>${i.p}</p><ul>${i.f.map(x=>`<li>${x}</li>`).join('')}</ul><span class="go">${esc(T('Open {name}',{name:T(s.name)}))} ${arrow}</span></div></a>`}).join('')
     :'<div class="empty"><b>No projects match</b>Try another word or category.</div>';
 }
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){cat=b.dataset.c;render()}});

@@ -12,7 +12,8 @@ const SITES=[
 const LOGO='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const pad=n=>String(n).padStart(2,'0');
-const G=window.G={SITES,esc,pad,
+const I=window.I18N||{t:s=>s,ar:false,lang:'en'};
+const G=window.G={SITES,esc,pad,t:I.t,loc:I.loc,ar:I.ar,
   $:id=>document.getElementById(id),
   load(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch{return d}},
   save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},
@@ -27,7 +28,7 @@ const G=window.G={SITES,esc,pad,
     if(undo)t.querySelector('button').onclick=()=>{undo();t.remove()};
     box.append(t);setTimeout(()=>t.remove(),undo?6000:3200);
   },
-  countUp(el,to,fmt=v=>Math.round(v).toLocaleString()){
+  countUp(el,to,fmt=v=>Math.round(v).toLocaleString(I.ar?'en':undefined)){
     if(!el)return;const from=+el.dataset.v||0;el.dataset.v=to;
     if(matchMedia('(prefers-reduced-motion: reduce)').matches||from===to){el.textContent=fmt(to);return}
     const t0=performance.now(),dur=700;
@@ -44,11 +45,13 @@ const nav=document.querySelector('header.topnav');
 if(nav){
   const links=nav.dataset.links?JSON.parse(nav.dataset.links):[];
   nav.innerHTML=`<div class="wrap">
-    <a class="brand" href="${base}index.html"><i>${LOGO}</i>Good Works${site?`<small>/ ${esc(site.name)}</small>`:''}</a>
+    <a class="brand" href="${base}index.html"><i>${LOGO}</i>Good Works${site?`<small>/ <span>${esc(site.name)}</span></small>`:''}</a>
     <nav aria-label="Page sections">${links.map(([h,t])=>`<a class="hide-s" href="${h}">${esc(t)}</a>`).join('')}
       <div class="menu"><button type="button" aria-expanded="false" aria-haspopup="true">Projects <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
       <ul>${SITES.map(s=>`<li><a href="${base}${s.dir}/index.html" ${s.dir===cur?'aria-current="page"':''}><span style="background:${s.c}"></span>${s.name}</a></li>`).join('')}</ul></div>
+      <button type="button" class="lang" data-noi18n lang="${I.ar?'en':'ar'}" aria-label="${I.ar?'Switch to English':'التبديل إلى العربية'}">${I.ar?'English':'العربية'}</button>
     </nav></div>`;
+  nav.querySelector('.lang').onclick=()=>I.set(I.ar?'en':'ar');
   const m=nav.querySelector('.menu'),b=m.querySelector('button');
   b.onclick=e=>{e.stopPropagation();const o=m.classList.toggle('open');b.setAttribute('aria-expanded',o)};
   document.addEventListener('click',()=>{m.classList.remove('open');b.setAttribute('aria-expanded','false')});
@@ -79,9 +82,9 @@ document.querySelectorAll('img[data-photo]').forEach(img=>{
   img.src=C[k]?`${base}assets/img/${k}.jpg`:svg;
   const c=C[k];
   if(c){used.push(c);if(img.parentElement.querySelector('.credit'))return;
-    const a=document.createElement('a');a.className='credit';a.href=c.url;a.target='_blank';a.rel='noopener';a.textContent=`Photo: ${c.author}, ${c.license}`;img.after(a)}
+    const a=document.createElement('a');a.className='credit';a.href=c.url;a.target='_blank';a.rel='noopener';a.textContent=G.t('Photo: {a}, {l}',{a:G.t(c.author),l:G.t(c.license)});img.after(a)}
 });
 const cr=document.getElementById('credits');
 if(cr&&used.length){const p=document.createElement('div');p.style.marginTop='6px';
-  p.innerHTML='Photo credits: '+used.map(c=>`<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.title)}</a> by ${esc(c.author)} (${esc(c.license)})`).join(' · ');cr.append(p)}
+  p.innerHTML=esc(G.t('Photo credits:'))+' '+used.map(c=>G.t('{title} by {author} ({license})',{title:`<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(G.t(c.title))}</a>`,author:esc(G.t(c.author)),license:esc(G.t(c.license))})).join(' · ');cr.append(p)}
 })();

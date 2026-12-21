@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Which Bin?</title>
 <meta name="claude:search" content="A recycling guide where you search any household item, like a plastic bottle, old phone or pizza box, and see which bin it goes in, how to prepare it and a reuse tip. Items can be browsed by colour-coded bin, and a ten-question sorting quiz tests what you learned with score and streak. Professional green design with a photo hero, like a waste sorting guide or recycling lookup.">
+<script src="../assets/i18n/ar.js"></script>
+<script src="../assets/i18n.js"></script>
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 :root{--accent:#15803d;--blue:#2563eb;--yel:#e0a800;--brown:#8b5a2b;--grey:#5b6670;--red:#dc2626;--grn:#15803d}
 .hero .big{max-width:640px;margin-top:24px}
-.hero .big input{min-height:60px;font-size:18px;border-radius:14px;border:0;padding-left:48px;background:#fff;color:#101418}
+.hero .big input{min-height:60px;font-size:18px;border-radius:14px;border:0;padding-inline-start:48px;background:#fff;color:#101418}
 .hero .big svg{color:#5a636e}
 .hero .quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .hero .quick button{min-height:36px;font-size:14px;background:#ffffff24;color:#fff;border:1px solid #ffffff40;padding:0 12px}
@@ -28,13 +30,13 @@
 .quiz{max-width:760px;margin:0 auto;text-align:center}
 .quiz .q{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.02em;margin:10px 0 22px}
 .quiz .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.quiz .opts button{min-height:64px;background:var(--card);color:var(--ink);border:2px solid var(--line);justify-content:flex-start;padding:0 16px;text-align:left}
+.quiz .opts button{min-height:64px;background:var(--card);color:var(--ink);border:2px solid var(--line);justify-content:flex-start;padding:0 16px;text-align:start}
 .quiz .opts button i{width:14px;height:14px;border-radius:4px;background:var(--c);flex:none}
 .quiz .opts button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
 .quiz .opts button.wrong{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,var(--card))}
 .quiz .fb{min-height:3.2em;margin:18px 0 0;font-size:17px}
 .score{display:flex;justify-content:center;gap:28px;margin-bottom:8px;color:var(--mute);font-weight:600}
-.score b{color:var(--ink);font-size:22px;margin-left:6px}
+.score b{color:var(--ink);font-size:22px;margin-inline-start:6px}
 .qbar{height:6px;border-radius:9px;background:var(--bg2);overflow:hidden;max-width:320px;margin:0 auto 10px}.qbar i{display:block;height:100%;background:var(--accent);transition:width .3s}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}
 .facts .card b{display:block;font-size:18px;margin-bottom:4px}.facts .card span{color:var(--mute)}
@@ -90,7 +92,7 @@
 <script src="../assets/site.js"></script>
 <script>
 {
-const {$,esc,load,save,toast}=G;
+const {$,esc,load,save,toast}=G,T=G.t;
 const BINS={
  paper:{name:'Paper & card',c:'var(--blue)',ic:'<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6M9 13h6"/>'},
  plastic:{name:'Plastic & metal',c:'var(--yel)',ic:'<path d="M9 3h6v3l2 3v12H7V9l2-3z"/>'},
@@ -145,12 +147,12 @@ const ITEMS=[
 const stem=w=>w.replace(/ies$/,'y').replace(/(es|s)$/,'');
 let bin=null;
 const ic=(b,stroke='#fff')=>`<svg viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${b.ic}</svg>`;
-$('quick').innerHTML=['Pizza box','Batteries','Plastic bottle','Old phone','Glass jar'].map(t=>`<button type="button" data-q="${t}">${t}</button>`).join('');
+$('quick').innerHTML=['Pizza box','Batteries','Plastic bottle','Old phone','Glass jar'].map(t=>`<button type="button" data-q="${esc(T(t))}">${esc(T(t))}</button>`).join('');
 function render(){
   const q=$('q').value.trim().toLowerCase(),words=q.split(/\s+/).filter(Boolean).map(stem);
-  $('bins').innerHTML=Object.entries(BINS).map(([k,b])=>`<button type="button" data-b="${k}" style="--c:${b.c}" aria-pressed="${k===bin}"><i>${ic(b)}</i>${b.name}<small>${ITEMS.filter(i=>i.b===k).length} items</small></button>`).join('');
-  const list=ITEMS.filter(i=>{const hay=(i.n+' '+i.alias).toLowerCase(),hs=hay.split(/\s+/).map(stem).join(' ');return(!bin||i.b===bin)&&(!q||hay.includes(q)||words.every(w=>hs.includes(w)))});
-  $('resTitle').textContent=q?`Results for "${$('q').value.trim()}"`:bin?BINS[bin].name:'All items';
+  $('bins').innerHTML=Object.entries(BINS).map(([k,b])=>`<button type="button" data-b="${k}" style="--c:${b.c}" aria-pressed="${k===bin}"><i>${ic(b)}</i>${b.name}<small>${T('{n} items',{n:ITEMS.filter(i=>i.b===k).length})}</small></button>`).join('');
+  const list=ITEMS.filter(i=>{const hay=(i.n+' '+i.alias+' '+T(i.n)+' '+T(BINS[i.b].name)).toLowerCase(),hs=hay.split(/\s+/).map(stem).join(' ');return(!bin||i.b===bin)&&(!q||hay.includes(q)||words.every(w=>hs.includes(w)))});
+  $('resTitle').textContent=q?T('Results for "{q}"',{q:$('q').value.trim()}):bin?T(BINS[bin].name):T('All items');
   $('res').innerHTML=list.length?list.map(i=>{const b=BINS[i.b];return `<article class="card item lift" style="--c:${b.c}"><h3>${esc(i.n)}</h3><span class="badge">${b.name}</span><p><b>Prepare</b>${i.prep}</p><p><b>Reuse tip</b>${i.tip}</p></article>`}).join('')
     :`<div class="empty" style="grid-column:1/-1"><b>We don't know that item yet</b>If it's mixed materials or dirty, it usually goes in general waste. If it has a battery or plug, take it to a drop-off point.</div>`;
 }
@@ -168,12 +170,12 @@ $('opts').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!
   if(ok){score++;streak++;}else streak=0;
   if(streak>best){best=streak;save('recycle.best',best)}
   $('opts').querySelectorAll('button').forEach(x=>{if(x.dataset.a===it.b)x.classList.add('right');else if(x===b)x.classList.add('wrong');x.disabled=x!==b&&x.dataset.a!==it.b});
-  $('fb').innerHTML=`${ok?'<b style="color:var(--ok)">Correct!</b>':`<b style="color:var(--warn)">Not quite.</b> It goes in <b>${BINS[it.b].name}</b>.`} ${it.prep}`;
+  $('fb').innerHTML=`${ok?`<b style="color:var(--ok)">${T('Correct!')}</b>`:`<b style="color:var(--warn)">${T('Not quite.')}</b> `+T('It goes in <b>{bin}</b>.',{bin:T(BINS[it.b].name)})} ${T(it.prep)}`;
   $('sc').textContent=`${score}/${deck.length}`;$('st').textContent=streak;$('best').textContent=best;
   $('next').textContent=idx===deck.length-1?'See result':'Next item';$('next').hidden=false;$('next').focus({preventScroll:true})});
-$('next').onclick=()=>{if(idx<deck.length-1){idx++;ask()}else{$('qbar').style.width='100%';$('qItem').textContent=`You scored ${score} out of ${deck.length}`;
+$('next').onclick=()=>{if(idx<deck.length-1){idx++;ask()}else{$('qbar').style.width='100%';$('qItem').textContent=T('You scored {a} out of {b}',{a:score,b:deck.length});
   $('opts').innerHTML='';$('fb').textContent=score>=8?'Excellent. You are a sorting expert!':score>=5?'Good job. Check the guide for the ones you missed.':'Keep practising. The guide above has every answer.';
-  $('next').textContent='Play again';$('next').onclick=()=>{$('next').onclick=nextH;newRound()};toast(`Quiz finished: ${score}/${deck.length}`)}};
+  $('next').textContent='Play again';$('next').onclick=()=>{$('next').onclick=nextH;newRound()};toast(T('Quiz finished: {a}/{b}',{a:score,b:deck.length}))}};
 const nextH=$('next').onclick;
 render();newRound();
 }

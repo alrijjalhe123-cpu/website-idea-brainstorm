@@ -34,6 +34,19 @@ they also save to the browser and show made-up sample entries.
 Blood donors' phone numbers are never stored or shown. Patients post an urgent request with the hospital's
 contact, and donors call the hospital.
 
+## Arabic version
+
+Every page also works in Arabic, right to left. The **العربية / English** button in the top menu switches
+language, and the choice is remembered. Visitors whose browser is set to Arabic get Arabic automatically,
+and a link can force a language with `?lang=ar` or `?lang=en`.
+
+- `assets/i18n.js`: picks the language, sets the page direction and swaps English text for Arabic
+- `tools/ar_strings.py`: all the Arabic translations, keyed by the English text
+- `assets/i18n/ar.js`: generated from that file; after changing a translation, run `python3 tools/build_ar.py`
+
+The pages are written in English. In the page scripts, text built from parts goes through `G.t('{n} left', {n})`,
+so the Arabic can put the parts in its own order. Posts that visitors write are shown as they were typed.
+
 ## Run it
 
 Open `index.html` in a browser, or serve the folder:

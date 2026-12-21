@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lend a Hand</title>
 <meta name="claude:search" content="A volunteer finder listing local groups that need help, such as food banks, shelters, schools and clean-ups. Visitors pick a day on a week strip, filter by cause, search, sign up for a slot with a live spots-left bar, and track their sign-ups and volunteer hours. Organisers can add opportunities. Professional teal design with a photo hero, like a volunteering platform.">
+<script src="../assets/i18n/ar.js"></script>
+<script src="../assets/i18n.js"></script>
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 :root{--accent:#0f6b6e}
@@ -105,7 +107,8 @@ aside{position:sticky;top:84px;display:grid;gap:16px}
 <script src="../assets/db.js"></script>
 <script>
 {
-const {$,esc,load,save,toast,countUp,ds,day,parse,db}=G;
+const {$,esc,load,save,toast,countUp,ds,day,parse,db}=G,T=G.t;
+const tm=s=>String(s).replace(' to ',' '+T('to')+' ');// "09:00 to 12:00" in the page language
 const CATS={Food:['#d9452b','<path d="M4 12h16a8 8 0 0 1-16 0zM12 4v3"/>'],Shelter:['#7c4dbd','<path d="M3 11l9-7 9 7v9H3z"/><path d="M10 20v-6h4v6"/>'],Education:['#2f6fed','<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>'],Environment:['#15803d','<path d="M12 21V11M12 11c-4 0-7-3-7-7 4 0 7 3 7 7zM12 14c3 0 6-2 6-6-3 0-6 2-6 6z"/>'],Elderly:['#c98a00','<circle cx="12" cy="6" r="3"/><path d="M8 21l2-8h4l2 8M12 13v-4"/>'],Health:['#b3122e','<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>']};
 let ops=db.on?[]:load('vol.ops',null)||[
  {id:1,title:'Pack food parcels',org:'City Food Bank',cat:'Food',date:ds(day(1)),time:'09:00 to 12:00',spots:10,taken:6},
@@ -135,7 +138,7 @@ const upcoming=o=>parse(o.date)>=day(0);
 function render(){
   const days=[...Array(7)].map((_,i)=>day(i));
   $('week').innerHTML=`<button data-d="all" aria-pressed="${pick==='all'}" class="has"><small>Next</small><b>7</b><small>days</small></button>`+days.map(d=>{const k=ds(d),n=ops.some(o=>o.date===k);
-    return `<button data-d="${k}" aria-pressed="${pick===k}" class="${n?'has':''}"><small>${d.toLocaleDateString([], {weekday:'short'})}</small><b>${d.getDate()}</b><i></i></button>`}).join('');
+    return `<button data-d="${k}" aria-pressed="${pick===k}" class="${n?'has':''}"><small>${d.toLocaleDateString(G.loc, {weekday:'short'})}</small><b>${d.getDate()}</b><i></i></button>`}).join('');
   $('cats').innerHTML=['All',...Object.keys(CATS)].map(c=>`<button class="chip" data-c="${c}" aria-pressed="${c===cat}">${c}</button>`).join('');
   const q=$('q').value.trim().toLowerCase();
   const rows=ops.filter(o=>upcoming(o)&&(pick==='all'||o.date===pick)&&(cat==='All'||o.cat===cat)&&(o.title+' '+o.org).toLowerCase().includes(q)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
@@ -143,15 +146,15 @@ function render(){
     :failed?'<div class="empty"><b>Couldn\'t load opportunities</b>Check your connection. <button type="button" class="sec" id="retry" style="margin-top:12px">Try again</button></div>'
     :rows.length?rows.map(o=>{const left=o.spots-o.taken,done=mine.some(m=>m.op===o.id),[c,ic]=CATS[o.cat]||CATS.Food;
     return `<article class="card op lift"><div class="ic" style="background:${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></div>
-    <div><h3>${esc(o.title)}</h3><p class="meta"><span>${esc(o.org)}</span><span>${esc(parse(o.date).toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'}))}</span><span>${esc(o.time)}</span></p>
-    <div class="fill"><span class="track"><i style="width:${Math.min(100,o.taken/o.spots*100)}%"></i></span>${left>0?`${left} of ${o.spots} spots left`:'Full'}</div></div>
+    <div><h3>${esc(o.title)}</h3><p class="meta"><span>${esc(o.org)}</span><span>${esc(parse(o.date).toLocaleDateString(G.loc, {weekday:'short',day:'numeric',month:'short'}))}</span><span>${esc(tm(o.time))}</span></p>
+    <div class="fill"><span class="track"><i style="width:${Math.min(100,o.taken/o.spots*100)}%"></i></span>${left>0?T('{n} of {m} spots left',{n:left,m:o.spots}):T('Full')}</div></div>
     <button data-id="${o.id}" ${left<=0&&!done?'disabled':''} class="${done?'sec':''}">${done?'✓ Signed up':left>0?'Sign up':'Full'}</button></article>`}).join('')
     :'<div class="empty"><b>No opportunities match</b>Try another day or cause.</div>';
   const live=ops.filter(upcoming);
   countUp($('nOps'),live.length);countUp($('nSpots'),live.reduce((s,o)=>s+Math.max(0,o.spots-o.taken),0));countUp($('nCauses'),new Set(live.map(o=>o.cat)).size);
   const my=mine.map(m=>ops.find(o=>o.id===m.op)).filter(Boolean);
   countUp($('iCount'),my.length);countUp($('iHours'),my.reduce((s,o)=>s+hours(o.time),0),v=>Math.round(v*10)/10);
-  $('mine').innerHTML=my.length?my.map(o=>`<li><div><b>${esc(o.title)}</b><span>${esc(parse(o.date).toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'}))}, ${esc(o.time)}</span></div><button class="ghost" data-x="${o.id}">Cancel</button></li>`).join(''):'<li><span>No sign-ups yet. Pick something to get started.</span></li>';
+  $('mine').innerHTML=my.length?my.map(o=>`<li><div><b>${esc(o.title)}</b><span>${esc(parse(o.date).toLocaleDateString(G.loc, {weekday:'short',day:'numeric',month:'short'}))}, ${esc(tm(o.time))}</span></div><button class="ghost" data-x="${o.id}">Cancel</button></li>`).join(''):'<li><span>No sign-ups yet. Pick something to get started.</span></li>';
   if(!db.on)save('vol.ops',ops);save(MINE,mine);
 }
 const openAdd=()=>{$('aDate').value=ds(day(1));$('dAdd').showModal()};
@@ -163,7 +166,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   else if(b.dataset.d){pick=b.dataset.d;render()}
   else if(b.dataset.id){const id=+b.dataset.id;
     if(mine.some(m=>m.op===id)){return toast('You are already signed up. Cancel it from Your impact.')}
-    current=id;const o=ops.find(o=>o.id===id);$('dTitle').textContent=o.title;$('dMeta').textContent=`${o.org} · ${parse(o.date).toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'})} · ${o.time}`;$('dSign').showModal()}
+    current=id;const o=ops.find(o=>o.id===id);$('dTitle').textContent=T(o.title);$('dMeta').textContent=`${T(o.org)} · ${parse(o.date).toLocaleDateString(G.loc, {weekday:'long',day:'numeric',month:'long'})} · ${tm(o.time)}`;$('dSign').showModal()}
   else if(b.dataset.x){const id=+b.dataset.x,m=mine.find(m=>m.op===id),o=ops.find(o=>o.id===id);
     if(db.on){if(await db.run(()=>db.rpc('cancel_volunteer_signup',{p_token:m.token}))===undefined)return;
       mine=mine.filter(x=>x!==m);await pull();
@@ -174,9 +177,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 $('sf').addEventListener('submit',async e=>{if(e.submitter?.value!=='ok')return;const o=ops.find(o=>o.id===current);
   if(db.on){const name=$('sName').value.trim(),contact=$('sPhone').value.trim(),t=await db.run(()=>signup(current,name,contact));
     if(t===undefined)return $('dSign').showModal();
-    if(t){mine.push({op:current,name,contact,token:t});toast(`You're signed up for ${o.title}. Thank you!`)}else toast('Sorry, this one just filled up.');
+    if(t){mine.push({op:current,name,contact,token:t});toast(T("You're signed up for {title}. Thank you!",{title:T(o.title)}))}else toast('Sorry, this one just filled up.');
     return pull()}
-  if(o&&o.taken<o.spots){o.taken++;mine.push({op:current,name:$('sName').value,contact:$('sPhone').value});toast(`You're signed up for ${o.title}. Thank you!`)}render()});
+  if(o&&o.taken<o.spots){o.taken++;mine.push({op:current,name:$('sName').value,contact:$('sPhone').value});toast(T("You're signed up for {title}. Thank you!",{title:T(o.title)}))}render()});
 $('f').addEventListener('submit',async e=>{if(e.submitter?.value!=='ok')return;
   if($('aTo').value<=$('aFrom').value){e.preventDefault();return toast('The end time must be after the start time.')}
   if(db.on){const a={p_title:$('aTitle').value.trim(),p_org:$('aOrg').value.trim(),p_cause:$('aCat').value,p_day:$('aDate').value,p_from:$('aFrom').value,p_to:$('aTo').value,p_spots:+$('aSpots').value||1};

@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Student Budget</title>
 <meta name="claude:search" content="A monthly budget planner for students. Set your money for the month, add spending with quick-add buttons, and see what is left per day, a donut chart by category you can click to filter, limits per category, a searchable spending list with undo, a savings goal you can add to, and tips. Professional green design with a photo header, like a personal finance or expense tracker app.">
+<script src="../assets/i18n/ar.js"></script>
+<script src="../assets/i18n.js"></script>
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 :root{--accent:#0f8a5f}
@@ -20,14 +22,14 @@
 .legend button{width:100%;justify-content:space-between;background:transparent;color:var(--ink);min-height:40px;padding:0 10px;font-weight:600;border-radius:8px}
 .legend button:hover{background:var(--bg2);transform:none;box-shadow:none}
 .legend button[aria-pressed=true]{background:var(--bg2)}
-.legend i{width:12px;height:12px;border-radius:3px;display:inline-block;margin-right:8px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block;margin-inline-end:8px}
 .legend small{color:var(--mute);font-weight:600}
 .legend .ov{color:var(--warn)}
 .work{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}
 .quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .quick button{min-height:38px;font-size:14px;padding:0 12px}
 td .ghost{min-height:34px}
-.cat-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.cat-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px}
 .limits{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:12px}
 .limits label{margin:0 0 4px}
 .goal .meter{height:16px;border-radius:9px;background:var(--bg2);overflow:hidden;margin:12px 0}.goal .meter i{display:block;height:100%;background:var(--accent);transition:width .5s}
@@ -107,64 +109,64 @@ td .ghost{min-height:34px}
 <script src="../assets/site.js"></script>
 <script>
 {
-const {$,esc,load,save,toast,countUp,pad}=G;
+const {$,esc,load,save,toast,countUp,pad}=G,T=G.t;
 const now=new Date(),ym=`${now.getFullYear()}-${pad(now.getMonth()+1)}`,today=`${ym}-${pad(now.getDate())}`,day=d=>`${ym}-${pad(Math.min(d,now.getDate()))}`;
 const CATS={Food:'#0f8a5f',Transport:'#2f6fed',Rent:'#7c4dbd',Books:'#c98a00',Phone:'#12a594',Fun:'#d9452b',Other:'#8a94a0'};
 const QUICK=[['Coffee',3,'Food'],['Lunch',8,'Food'],['Bus ticket',2,'Transport'],['Groceries',25,'Food'],['Cinema',10,'Fun'],['Printing',2,'Books']];
-let s=load('budget.state',null)||{income:800,cur:'$',goal:{name:'New laptop',amt:600,have:150},items:[
- {id:1,date:day(1),what:'Groceries',amt:62.5,cat:'Food'},{id:2,date:day(2),what:'Monthly bus pass',amt:45,cat:'Transport'},
- {id:3,date:day(3),what:'Phone top-up',amt:20,cat:'Phone'},{id:4,date:day(4),what:'Cinema with friends',amt:14,cat:'Fun'},
- {id:5,date:day(5),what:'Coffee and snacks',amt:18.4,cat:'Food'},{id:6,date:day(6),what:'Used textbook',amt:25,cat:'Books'},
- {id:7,date:day(7),what:'Room rent share',amt:250,cat:'Rent'}]};
+let s=load('budget.state',null)||{income:800,cur:'$',goal:{name:T('New laptop'),amt:600,have:150},items:[
+ {id:1,date:day(1),what:T('Groceries'),amt:62.5,cat:'Food'},{id:2,date:day(2),what:T('Monthly bus pass'),amt:45,cat:'Transport'},
+ {id:3,date:day(3),what:T('Phone top-up'),amt:20,cat:'Phone'},{id:4,date:day(4),what:T('Cinema with friends'),amt:14,cat:'Fun'},
+ {id:5,date:day(5),what:T('Coffee and snacks'),amt:18.4,cat:'Food'},{id:6,date:day(6),what:T('Used textbook'),amt:25,cat:'Books'},
+ {id:7,date:day(7),what:T('Room rent share'),amt:250,cat:'Rent'}]};
 s.limits=s.limits||{Food:250,Transport:80,Rent:300,Books:60,Phone:30,Fun:80,Other:60};
 let focus=null;
-$('eCat').innerHTML=Object.keys(CATS).map(c=>`<option>${c}</option>`).join('');$('eDate').value=today;
+$('eCat').innerHTML=Object.keys(CATS).map(c=>`<option value="${c}">${T(c)}</option>`).join('');$('eDate').value=today;
 $('income').value=s.income;$('cur').value=s.cur;$('gName').value=s.goal.name;$('gAmt').value=s.goal.amt;
-$('quick').innerHTML=QUICK.map(([w,a,c],i)=>`<button type="button" class="sec" data-q="${i}">${w} ${a}</button>`).join('');
-$('limits').innerHTML=Object.keys(CATS).map(c=>`<div class="card" style="padding:14px"><label for="lim-${c}"><span class="cat-dot" style="background:${CATS[c]}"></span>${c}</label><input id="lim-${c}" data-lim="${c}" type="number" min="0" value="${s.limits[c]??0}" data-nohot></div>`).join('');
-const money=v=>(v<0?'−':'')+s.cur+Math.abs(Math.round(v*100)/100).toLocaleString(undefined,{maximumFractionDigits:2});
+$('quick').innerHTML=QUICK.map(([w,a,c],i)=>`<button type="button" class="sec" data-q="${i}">${T(w)} ${a}</button>`).join('');
+$('limits').innerHTML=Object.keys(CATS).map(c=>`<div class="card" style="padding:14px"><label for="lim-${c}"><span class="cat-dot" style="background:${CATS[c]}"></span>${T(c)}</label><input id="lim-${c}" data-lim="${c}" type="number" min="0" value="${s.limits[c]??0}" data-nohot></div>`).join('');
+const money=v=>{const m=(v<0?'−':'')+s.cur+Math.abs(Math.round(v*100)/100).toLocaleString(G.ar?'en':undefined,{maximumFractionDigits:2});return G.ar?'\u2066'+m+'\u2069':m};// amounts stay left to right inside Arabic
 const arc=(a0,a1)=>{const r=80,c=100,p=a=>[c+r*Math.sin(a),c-r*Math.cos(a)],[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0} ${y0}A${r} ${r} 0 ${a1-a0>Math.PI?1:0} 1 ${x1} ${y1}`};
 function render(){
   const items=s.items.filter(i=>i.date.startsWith(ym));
   const spent=items.reduce((t,i)=>t+i.amt,0),left=s.income-spent,daysLeft=new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate()+1;
-  $('month').textContent=now.toLocaleDateString([], {month:'long',year:'numeric'});
+  $('month').textContent=now.toLocaleDateString(G.loc, {month:'long',year:'numeric'});
   countUp($('left'),left,money);
   $('leftBox').classList.toggle('over',left<0);
   $('meter').style.width=Math.min(100,s.income?spent/s.income*100:0)+'%';
-  $('spentTxt').textContent=`Spent ${money(spent)} of ${money(s.income)}`;
-  $('perDay').innerHTML=left>0?`About <b>${money(left/daysLeft)}</b> a day for the next ${daysLeft} days.`:`You are <b>${money(-left)}</b> over budget this month.`;
+  $('spentTxt').textContent=T('Spent {a} of {b}',{a:money(spent),b:money(s.income)});
+  $('perDay').innerHTML=left>0?T('About <b>{m}</b> a day for the next {n} days.',{m:money(left/daysLeft),n:daysLeft}):T('You are <b>{m}</b> over budget this month.',{m:money(-left)});
   const by={};items.forEach(i=>by[i.cat]=(by[i.cat]||0)+i.amt);
   const cats=Object.keys(CATS).filter(c=>by[c]).sort((a,b)=>by[b]-by[a]);
   let a=0;const tot=spent||1;
   $('ring').classList.toggle('f',!!focus);
-  $('ring').innerHTML=(cats.length?cats.map(c=>{const a1=a+by[c]/tot*Math.PI*2-0.0001,d=arc(a,a1);a=a1+0.0001;return `<path d="${d}" stroke="${CATS[c]}" stroke-width="28" fill="none" data-f="${c}" class="${focus===c?'on':''}"><title>${c}: ${money(by[c])}</title></path>`}).join(''):'<circle cx="100" cy="100" r="80" stroke="var(--bg2)" stroke-width="28" fill="none"/>')
-    +`<text x="100" y="98" text-anchor="middle" style="font:800 26px 'Plus Jakarta Sans';fill:var(--ink)">${esc(money(focus?by[focus]||0:spent))}</text><text x="100" y="122" text-anchor="middle" style="font:600 13px 'Plus Jakarta Sans';fill:var(--mute)">${focus||'spent'}</text>`;
-  $('legend').innerHTML=cats.map(c=>{const ov=s.limits[c]&&by[c]>s.limits[c];return `<li><button type="button" data-f="${c}" aria-pressed="${focus===c}"><span><i style="background:${CATS[c]}"></i>${c}</span><small class="${ov?'ov':''}">${money(by[c])}${s.limits[c]?' / '+money(s.limits[c]):''}</small></button></li>`}).join('')||'<li class="note">No spending yet.</li>';
+  $('ring').innerHTML=(cats.length?cats.map(c=>{const a1=a+by[c]/tot*Math.PI*2-0.0001,d=arc(a,a1);a=a1+0.0001;return `<path d="${d}" stroke="${CATS[c]}" stroke-width="28" fill="none" data-f="${c}" class="${focus===c?'on':''}"><title>${T(c)}: ${money(by[c])}</title></path>`}).join(''):'<circle cx="100" cy="100" r="80" stroke="var(--bg2)" stroke-width="28" fill="none"/>')
+    +`<text x="100" y="98" text-anchor="middle" style="font:800 26px var(--font);fill:var(--ink)">${esc(money(focus?by[focus]||0:spent))}</text><text x="100" y="122" text-anchor="middle" style="font:600 13px var(--font);fill:var(--mute)">${T(focus||'spent')}</text>`;
+  $('legend').innerHTML=cats.map(c=>{const ov=s.limits[c]&&by[c]>s.limits[c];return `<li><button type="button" data-f="${c}" aria-pressed="${focus===c}"><span><i style="background:${CATS[c]}"></i>${T(c)}</span><small class="${ov?'ov':''}">${money(by[c])}${s.limits[c]?' / '+money(s.limits[c]):''}</small></button></li>`}).join('')||'<li class="note">No spending yet.</li>';
   const q=$('q').value.trim().toLowerCase();
-  const rows=items.filter(i=>(!focus||i.cat===focus)&&(i.what+' '+i.cat).toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
-  $('listTitle').textContent=focus?`${focus} this month`:'This month';
-  $('rows').innerHTML=rows.length?rows.map(i=>`<tr><td>${esc(new Date(+i.date.slice(0,4),+i.date.slice(5,7)-1,+i.date.slice(8)).toLocaleDateString([], {day:'numeric',month:'short'}))}</td><td>${esc(i.what)}</td><td><span class="cat-dot" style="background:${CATS[i.cat]||'#888'}"></span>${esc(i.cat)}</td><td class="num">${esc(money(i.amt))}</td><td><button class="ghost" data-del="${i.id}" aria-label="Delete ${esc(i.what)}">✕</button></td></tr>`).join('')
+  const rows=items.filter(i=>(!focus||i.cat===focus)&&(i.what+' '+i.cat+' '+T(i.what)+' '+T(i.cat)).toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  $('listTitle').textContent=focus?T('{c} this month',{c:T(focus)}):T('This month');
+  $('rows').innerHTML=rows.length?rows.map(i=>`<tr><td>${esc(new Date(+i.date.slice(0,4),+i.date.slice(5,7)-1,+i.date.slice(8)).toLocaleDateString(G.loc, {day:'numeric',month:'short'}))}</td><td>${esc(T(i.what))}</td><td><span class="cat-dot" style="background:${CATS[i.cat]||'#888'}"></span>${esc(T(i.cat))}</td><td class="num">${esc(money(i.amt))}</td><td><button class="ghost" data-del="${i.id}" aria-label="${esc(T('Delete {x}',{x:T(i.what)}))}">✕</button></td></tr>`).join('')
     :'<tr><td colspan="5" class="note">Nothing found.</td></tr>';
   const g=s.goal,p=g.amt?Math.min(100,g.have/g.amt*100):0;
-  $('gHead').textContent=`${money(g.have)} saved for ${g.name||'your goal'}`;
+  $('gHead').textContent=T('{m} saved for {goal}',{m:money(g.have),goal:g.name?T(g.name):T('your goal')});
   $('gBar').style.width=p+'%';
-  $('gTxt').textContent=g.amt?(g.have>=g.amt?'Goal reached. Well done!':`${Math.round(p)}% of ${money(g.amt)}. ${money(g.amt-g.have)} to go.`):'Set a goal amount to track progress.';
+  $('gTxt').textContent=g.amt?(g.have>=g.amt?T('Goal reached. Well done!'):T('{p}% of {a}. {b} to go.',{p:Math.round(p),a:money(g.amt),b:money(g.amt-g.have)})):T('Set a goal amount to track progress.');
   const tips=[];
-  cats.forEach(c=>{if(s.limits[c]&&by[c]>s.limits[c])tips.push(`<b>${c}</b> is ${money(by[c]-s.limits[c])} over its limit.${c==='Food'?' Cooking in batches on Sunday can cut it a lot.':c==='Fun'?' Look for free student events this week.':''}`)});
-  if(left<0)tips.push('<b>You are over budget.</b> Pause non-essential spending until next month.');
-  if(left>0&&g.amt&&g.have<g.amt)tips.push(`<b>Pay yourself first.</b> Moving ${money(Math.min(left*0.2,g.amt-g.have))} to savings now still leaves ${money(left*0.8/daysLeft)} a day.`);
-  tips.push('<b>Log the small things.</b> Coffees and snacks add up faster than you think.');
-  tips.push('<b>Ask for student discounts</b> on transport, software and phone plans.');
+  cats.forEach(c=>{if(s.limits[c]&&by[c]>s.limits[c])tips.push(T('<b>{c}</b> is {m} over its limit.',{c:T(c),m:money(by[c]-s.limits[c])})+(c==='Food'?' '+T('Cooking in batches on Sunday can cut it a lot.'):c==='Fun'?' '+T('Look for free student events this week.'):''))});
+  if(left<0)tips.push(T('<b>You are over budget.</b> Pause non-essential spending until next month.'));
+  if(left>0&&g.amt&&g.have<g.amt)tips.push(T('<b>Pay yourself first.</b> Moving {a} to savings now still leaves {b} a day.',{a:money(Math.min(left*0.2,g.amt-g.have)),b:money(left*0.8/daysLeft)}));
+  tips.push(T('<b>Log the small things.</b> Coffees and snacks add up faster than you think.'));
+  tips.push(T('<b>Ask for student discounts</b> on transport, software and phone plans.'));
   $('tips').innerHTML=tips.map(t=>`<div>${t}</div>`).join('');
   save('budget.state',s);
 }
-function add(it){s.items.push(it);render();toast(`Added ${it.what}: ${money(it.amt)}`,()=>{s.items=s.items.filter(i=>i!==it);render()})}
+function add(it){s.items.push(it);render();toast(T('Added {x}: {m}',{x:T(it.what),m:money(it.amt)}),()=>{s.items=s.items.filter(i=>i!==it);render()})}
 $('f').addEventListener('submit',e=>{e.preventDefault();add({id:Date.now(),date:$('eDate').value||today,what:$('eWhat').value.trim(),amt:+$('eAmt').value,cat:$('eCat').value});$('eWhat').value='';$('eAmt').value=''});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-q],[data-f],[data-del],[data-add]');if(!b)return;
-  if(b.dataset.q){const[w,a,c]=QUICK[b.dataset.q];add({id:Date.now(),date:today,what:w,amt:a,cat:c})}
+  if(b.dataset.q){const[w,a,c]=QUICK[b.dataset.q];add({id:Date.now(),date:today,what:T(w),amt:a,cat:c})}
   else if(b.dataset.f){focus=focus===b.dataset.f?null:b.dataset.f;render()}
-  else if(b.dataset.del){const i=s.items.findIndex(x=>x.id===+b.dataset.del),[it]=s.items.splice(i,1);render();toast(`Deleted ${it.what}`,()=>{s.items.splice(i,0,it);render()})}
-  else if(b.dataset.add){s.goal.have=Math.max(0,s.goal.have+ +b.dataset.add);render();if(+b.dataset.add>0)toast(`Saved ${money(+b.dataset.add)} more`)}
+  else if(b.dataset.del){const i=s.items.findIndex(x=>x.id===+b.dataset.del),[it]=s.items.splice(i,1);render();toast(T('Deleted {x}',{x:T(it.what)}),()=>{s.items.splice(i,0,it);render()})}
+  else if(b.dataset.add){s.goal.have=Math.max(0,s.goal.have+ +b.dataset.add);render();if(+b.dataset.add>0)toast(T('Saved {m} more',{m:money(+b.dataset.add)}))}
 });
 $('q').addEventListener('input',render);
 $('income').addEventListener('input',()=>{s.income=+$('income').value||0;render()});

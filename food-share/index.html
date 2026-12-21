@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Share the Table</title>
 <meta name="claude:search" content="A neighbourhood food sharing board where people post extra food before it goes to waste and others claim it for pickup. Visitors post food, filter by type, search, sort by pickup time, see a live countdown on each post and claim it with the giver's contact shown. Professional design with a warm photo hero, like a community food bank or surplus food app.">
+<script src="../assets/i18n/ar.js"></script>
+<script src="../assets/i18n.js"></script>
 <link rel="stylesheet" href="../assets/site.css">
 <style>
 :root{--accent:#d9452b}
@@ -95,7 +97,7 @@
 </form></dialog>
 
 <dialog id="dClaim"><div class="dh"><h2 style="font-size:26px" id="cTitle">Claimed</h2></div>
-  <div class="db"><p>Contact the giver to arrange pickup:</p><div class="contact"><span id="cContact"></span><button type="button" class="sec" id="cCopy">Copy</button></div>
+  <div class="db"><p>Contact the giver to arrange pickup:</p><div class="contact"><span id="cContact" dir="auto"></span><button type="button" class="sec" id="cCopy">Copy</button></div>
   <p class="note" id="cNote"></p><div class="actions"><button type="button" data-close>Done</button></div></div></dialog>
 
 <footer class="foot" data-about="Share the Table helps neighbours share extra food so less goes to waste." data-legal="Check food looks and smells fine before sharing or eating it."></footer>
@@ -105,7 +107,7 @@
 <script src="../assets/db.js"></script>
 <script>
 {
-const {$,esc,load,save,toast,countUp,copy,db}=G;
+const {$,esc,load,save,toast,countUp,copy,db}=G,T=G.t;
 const KEY='foodshare.v2';
 const TYPES={'Bakery':'<path d="M4 14a8 5 0 0 1 16 0v3H4z"/><path d="M9 10l1 4M14 10l-1 4"/>','Cooked meal':'<path d="M4 12h16a8 8 0 0 1-16 0zM12 4v3M8 5v2M16 5v2"/>','Fruit & veg':'<circle cx="12" cy="14" r="6"/><path d="M12 8c0-3 2-4 4-4"/>','Packaged':'<rect x="5" y="6" width="14" height="14" rx="2"/><path d="M5 10h14M10 6v4"/>','Dairy':'<path d="M8 3h8v4l2 3v11H6V10l2-3z"/><path d="M6 13h12"/>'};
 const H=36e5,now=()=>Date.now();
@@ -132,7 +134,7 @@ async function pull(){
 }
 let type='All';
 $('fType').innerHTML=Object.keys(TYPES).map(t=>`<option>${t}</option>`).join('');
-const left=p=>{const ms=p.until-now();if(ms<=0)return'Expired';const h=Math.floor(ms/H),m=Math.floor(ms%H/6e4);return h>=24?Math.floor(h/24)+'d '+h%24+'h left':h?h+'h '+m+'m left':m+'m left'};
+const left=p=>{const ms=p.until-now();if(ms<=0)return T('Expired');const h=Math.floor(ms/H),m=Math.floor(ms%H/6e4);return h>=24?T('{d}d {h}h left',{d:Math.floor(h/24),h:h%24}):h?T('{h}h {m}m left',{h,m}):T('{m}m left',{m})};
 function render(){
   const q=$('q').value.trim().toLowerCase(),sort=$('sort').value,live=p=>!p.claimed&&p.until>now();
   $('types').innerHTML=['All',...Object.keys(TYPES)].map(t=>`<button class="chip" data-t="${t}" aria-pressed="${t===type}">${t}</button>`).join('');
@@ -155,7 +157,7 @@ function render(){
   if(!db.on)save(KEY,posts);
 }
 const find=id=>posts.find(p=>p.id===id);
-const showClaim=p=>{$('cTitle').textContent='You claimed: '+p.item;$('cContact').textContent=p.contact;$('cNote').textContent=p.note?'Note from the giver: '+p.note:'';$('dClaim').showModal();$('cCopy').onclick=()=>copy(p.contact,'Contact copied')};
+const showClaim=p=>{$('cTitle').textContent=T('You claimed: {item}',{item:T(p.item)});$('cContact').textContent=T(p.contact);$('cNote').textContent=p.note?T('Note from the giver: {note}',{note:T(p.note)}):'';$('dClaim').showModal();$('cCopy').onclick=()=>copy(p.contact,'Contact copied')};
 const hoursLeft=p=>Math.max(1,Math.ceil((p.until-now())/H));
 const create=p=>db.rpc('create_food_post',{p_item:p.item,p_serves:p.amt,p_type:p.type,p_area:p.area,p_contact:p.contact,p_note:p.note,p_hours:p.hours}).then(([r])=>db.keep('food:'+r.id,r.edit_token));
 $('openPost').onclick=()=>$('dPost').showModal();

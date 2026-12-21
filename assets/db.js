@@ -23,6 +23,6 @@ G.db={on,
   // run an action and show a friendly message if the network or database fails
   async run(fn){try{return await fn()}catch(e){console.error(e);
     // GW… errors are our own friendly messages (too many posts, links not allowed)
-    G.toast(String(e.code||'').startsWith('GW')?e.message:"That didn't go through. Check your connection and try again.")}}
+    G.toast(G.t(String(e.code||'').startsWith('GW')?e.message:"That didn't go through. Check your connection and try again."))}}
 };
 })();
