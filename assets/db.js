@@ -3,7 +3,8 @@
 (function(){
 const C=window.GOOD_DB||{},on=!!(C.url&&C.key);
 const base=on?C.url.replace(/\/+$/,'')+'/rest/v1/':'';
-const head={apikey:C.key,Authorization:'Bearer '+C.key,'Content-Type':'application/json'};
+const head={apikey:C.key,'Content-Type':'application/json'};
+if(/^eyJ/.test(C.key||''))head.Authorization='Bearer '+C.key;// old-style anon keys also go in this header
 async function req(path,opt={}){
   const r=await fetch(base+path,{...opt,headers:head});
   if(!r.ok){let m='';try{m=(await r.json()).message}catch{}throw new Error(m||'HTTP '+r.status)}

@@ -4,6 +4,6 @@
    NEVER put the "service_role" key here.
    Leave them empty and every site keeps working, with data saved only in each visitor's browser. */
 window.GOOD_DB={
-  url:'',  // e.g. 'https://abcdefghijklm.supabase.co'
-  key:''   // the long "anon public" key
+  url:'https://rkmnspqtarjpjxxtvqdg.supabase.co',
+  key:'sb_publishable_d2tABTtJmdBq1ejXOwhpeQ_s9rhctPu'  // publishable (public) key
 };
