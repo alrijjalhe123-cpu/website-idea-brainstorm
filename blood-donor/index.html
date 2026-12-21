@@ -64,6 +64,19 @@
 .chart td.y.hl{background:var(--accent);color:#fff}
 .elig b{font-size:30px;letter-spacing:-.02em;display:block}
 @media(max-width:860px){.finder{grid-template-columns:minmax(0,1fr)}}
+.alerts{margin-top:28px;display:grid;gap:18px}
+#alerts[hidden],.alerts [hidden]{display:none!important}
+.al-head{display:flex;gap:16px;align-items:flex-start}
+.al-head h3{font-size:21px;margin:2px 0 6px}
+.bell{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--tint);color:var(--accent)}
+.al-form{display:grid;grid-template-columns:160px minmax(0,1fr) 190px auto;gap:12px;align-items:end}
+.al-form label{margin-top:0}
+@media(max-width:860px){.al-form{grid-template-columns:1fr 1fr}.al-form button{grid-column:1/-1}}
+.al-on{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 16px;border-radius:12px;background:var(--tint)}
+.al-on p{margin:0}
+.alerts .note:empty{display:none}
+.req.flash{animation:flash 2.6s ease-out}
+@keyframes flash{0%,40%{box-shadow:0 0 0 4px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
 [dir=rtl] .drop>span,[dir=rtl] #types button,[dir=rtl] #chart th+th,[dir=rtl] #chart th button{direction:ltr;unicode-bidi:isolate}
 </style>
 </head>
@@ -99,6 +112,19 @@
 <section class="band alt" id="requests"><div class="wrap">
   <div class="sechead"><div><span class="kicker">Urgent requests</span><h2>Someone needs blood now</h2></div><button type="button" id="openReq">Post a request</button></div>
   <div class="reqs" id="reqs"></div>
+  <div class="panel alerts" id="alerts" hidden>
+    <div class="al-head"><span class="bell"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></span>
+      <div><h3>Get an alert when someone near you needs your blood</h3>
+      <p class="note" style="margin:0">Your phone shows a notification when an urgent request is posted in your city for blood you can give. No name, phone number or email needed. At most 3 alerts a day.</p></div></div>
+    <form class="al-form" id="alForm">
+      <div><label for="alType">My blood type</label><select id="alType" data-nohot></select></div>
+      <div><label for="alCity">My city</label><input id="alCity" required maxlength="60" list="cities" placeholder="e.g. Riverside" data-nohot></div>
+      <div><label for="alLast">Last donation (optional)</label><input id="alLast" type="date" data-nohot></div>
+      <button id="alGo">Turn on alerts</button>
+    </form>
+    <div class="al-on" id="alOn" hidden><p id="alState"></p><div class="actions" style="margin:0"><button type="button" class="sec" id="alEdit">Change</button><button type="button" class="ghost" id="alOff">Turn off</button></div></div>
+    <p class="note" id="alWhy" style="margin:0"></p>
+  </div>
 </div></section>
 
 <section class="band" id="learn"><div class="wrap split">
@@ -174,10 +200,13 @@ async function pull(){
   }catch(e){console.error(e);failed=true}
   loading=false;render();
 }
-const opts=TYPES.map(t=>`<option value="${t}">${niceTxt(t)}</option>`).join('');$('dType').innerHTML=opts;$('rType').innerHTML=opts;
+const opts=TYPES.map(t=>`<option value="${t}">${niceTxt(t)}</option>`).join('');$('dType').innerHTML=opts;$('rType').innerHTML=opts;$('alType').innerHTML=opts;
 const nextDate=d=>{if(!d.last)return null;const n=parse(d.last);n.setDate(n.getDate()+56);return n};
 const ready=d=>{const n=nextDate(d);return !n||n<=day(0)};
 const ago=t=>{const h=Math.round((Date.now()-t)/36e5);return h<1?T('just now'):h<24?T('{n} h ago',{n:h}):T('{n} d ago',{n:Math.round(h/24)})};
+let jumped=false;
+function jump(){const id=new URLSearchParams(location.search).get('req'),el=id&&document.getElementById('req-'+id);
+  if(jumped||!el)return;jumped=true;el.classList.add('flash');el.scrollIntoView({block:'center',behavior:'smooth'})}
 function render(){
   $('types').innerHTML=TYPES.map(t=>`<button data-t="${t}" aria-pressed="${t===need}">${nice(t)}</button>`).join('');
   $('cities').innerHTML=[...new Set(donors.map(d=>d.city))].map(c=>`<option value="${esc(c)}">`).join('');
@@ -193,13 +222,14 @@ function render(){
     <div class="r"><span class="badge ${ok?'ok':'mute'}">${ok?T('Ready to give'):T('Ready {date}',{date:n.toLocaleDateString(G.loc, {month:'short',day:'numeric'})})}</span>${mineD(d)?`<button class="ghost" data-rm="${d.id}">Remove me</button>`:''}</div></div>`}).join('')
     :'<div class="empty"><b>No matching donors yet</b>Share this page so more people register.</div>';
   $('reqs').innerHTML=reqs.length?reqs.sort((a,b)=>b.at-a.at).map(r=>{const m=donors.filter(d=>from(r.type).includes(d.type)&&ready(d)&&d.city.toLowerCase()===r.city.toLowerCase()).length;
-    return `<article class="card req lift"><h3><span>${T('{t} · {n} units',{t:nice(r.type),n:esc(r.units)})}</span><span class="badge warn">${ago(r.at)}</span></h3>
+    return `<article class="card req lift" id="req-${esc(r.id)}"><h3><span>${T('{t} · {n} units',{t:nice(r.type),n:esc(r.units)})}</span><span class="badge warn">${ago(r.at)}</span></h3>
     <p>${esc(T(r.hosp))}${G.ar?'، ':', '}${esc(T(r.city))}</p><p>Call: <a class="ltr" href="tel:${esc(r.phone.replace(/[^\d+]/g,''))}">${esc(r.phone)}</a></p><p>${T(m===1?'<b>{n}</b> ready donor matches in {city}':'<b>{n}</b> ready donors match in {city}',{n:m,city:esc(T(r.city))})}</p>
     <div class="actions" style="margin-top:12px"><button data-see="${esc(r.type)}|${esc(r.city)}">See donors</button>${canResolve(r)?`<button class="ghost" data-done="${r.id}">Mark resolved</button>`:''}</div></article>`}).join('')
     :'<div class="empty"><b>No urgent requests</b>Good news. Post one if someone needs blood.</div>';
   const H=hl;
   $('chart').innerHTML='<tr><th>Donor ↓ Patient →</th>'+TYPES.map(t=>`<th>${nice(t)}</th>`).join('')+'</tr>'+TYPES.map(d=>`<tr><th><button data-hl="${d}" aria-pressed="${d===H}">${nice(d)}</button></th>`+TYPES.map(r=>{const y=GIVES[d].includes(r);return `<td class="${y?'y':''} ${H===d?'hl':''}">${y?'●':''}</td>`}).join('')+'</tr>').join('');
   if(!db.on){save('blood.donors',donors);save('blood.requests',reqs)}
+  jump();
 }
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('openReg').onclick=()=>$('dReg').showModal();$('openReq').onclick=()=>$('dReq').showModal();
@@ -225,7 +255,7 @@ $('f').addEventListener('submit',async e=>{if(e.submitter?.value!=='ok')return;
   if(db.on){const r=await db.run(()=>db.rpc('create_blood_donor',{p_first_name:d.name,p_type:d.type,p_city:d.city,p_last:d.last||null}));if(!r)return $('dReg').showModal();
     need=d.type;$('city').value='';e.target.reset();
     db.keep('donor:'+r[0].id,r[0].edit_token);await pull()}
-  else{need=d.type;$('city').value='';e.target.reset();d.id=Date.now();db.keep('donor:'+d.id,'local');donors.push(d);render()}toast('Thank you for registering as a donor!');$('find').scrollIntoView()});
+  else{need=d.type;$('city').value='';e.target.reset();d.id=Date.now();db.keep('donor:'+d.id,'local');donors.push(d);render()}$('alType').value=d.type;$('alCity').value=d.city;$('alLast').value=d.last;toast('Thank you for registering as a donor!');$('find').scrollIntoView()});
 $('rf').addEventListener('submit',async e=>{if(e.submitter?.value!=='ok')return;
   const r={type:$('rType').value,units:+$('rUnits').value||1,hosp:$('rHosp').value.trim(),city:$('rCity').value.trim(),phone:$('rPhone').value.trim()};
   if(db.on){const x=await db.run(()=>db.rpc('create_blood_request',{p_type:r.type,p_units:r.units,p_hospital:r.hosp,p_city:r.city,p_contact:r.phone}));if(!x)return $('dReq').showModal();
@@ -236,6 +266,47 @@ $('rf').addEventListener('submit',async e=>{if(e.submitter?.value!=='ok')return;
 $('last').addEventListener('input',()=>{const v=$('last').value;if(!v){$('eligOut').textContent='';return}
   const n=parse(v);n.setDate(n.getDate()+56);const d=Math.ceil((n-day(0))/864e5);
   $('eligOut').innerHTML=d<=0?'<b style="color:var(--ok)">You can donate now</b>It has been more than 56 days.':`<b>${n.toLocaleDateString(G.loc, {weekday:'short',day:'numeric',month:'long'})}</b>${T(d===1?'{n} day to go.':'{n} days to go.',{n:d})}`});
+/* ---- donor alerts: a push notification when a matching request is posted in your city ---- */
+const VAPID=(window.GOOD_DB||{}).vapid;
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const canPush='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const key=s=>{const r=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+function alertUI(edit){
+  if(!db.on||!VAPID){$('alerts').hidden=true;return}
+  $('alerts').hidden=false;
+  const a=load('gw.alert',null),why=!canPush?(ios&&!installed?'ios':'no'):Notification.permission==='denied'?'denied':'';
+  $('alOn').hidden=!a||edit;$('alForm').hidden=!!a&&!edit;
+  if(a)$('alState').innerHTML=T('Alerts are on for <b>{t}</b> in <b>{city}</b>.',{t:nice(a.type),city:esc(a.city)});
+  $('alWhy').textContent=why==='ios'?T('On iPhone and iPad, alerts work in the installed app. Tap Install app at the top, open Good Works from your home screen, then turn alerts on there.')
+    :why==='no'?T("This browser can't show alerts. Try Chrome, Edge, Firefox or Safari.")
+    :why==='denied'?T('Notifications are blocked for this site. Allow them in your browser settings, then try again.'):'';
+  $('alGo').disabled=why==='ios'||why==='no';
+}
+$('alForm').addEventListener('submit',async e=>{e.preventDefault();
+  const type=$('alType').value,city=$('alCity').value.trim(),last=$('alLast').value||null;
+  let sub;
+  try{
+    if(await Notification.requestPermission()!=='granted'){alertUI();return toast(T('Alerts need permission to show notifications.'))}
+    await navigator.serviceWorker.register('../sw.js');
+    const reg=await navigator.serviceWorker.ready;
+    sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key(VAPID)});
+  }catch(err){console.error(err);return toast(T("This browser couldn't turn on alerts. Try again, or try another browser."))}
+  const k=sub.toJSON();
+  const tok=await db.run(()=>db.rpc('save_donor_alert',{p_type:type,p_city:city,p_last:last,p_lang:G.ar?'ar':'en',p_endpoint:k.endpoint,p_p256dh:k.keys.p256dh,p_auth:k.keys.auth}));
+  if(!tok)return;
+  save('gw.alert',{token:tok,type,city});alertUI();
+  toast(T('Alerts are on. Thank you for being ready to help!'));
+  navigator.serviceWorker.ready.then(reg=>reg.showNotification(T('Alerts are on'),{body:T("We'll let you know when someone in {city} needs blood you can give.",{city}),
+    icon:'../assets/icon-192.png',badge:'../assets/badge.png',tag:'alerts-on',lang:G.ar?'ar':'en',dir:G.ar?'rtl':'ltr'})).catch(()=>{});
+});
+$('alEdit').onclick=()=>{const a=load('gw.alert',null);if(a){$('alType').value=a.type;$('alCity').value=a.city}alertUI(true)};
+$('alOff').onclick=async()=>{const a=load('gw.alert',null);if(!a)return;
+  if(await db.run(()=>db.rpc('delete_donor_alert',{p_token:a.token}))===undefined)return;
+  try{const reg=await navigator.serviceWorker.getRegistration('../');const s=reg&&await reg.pushManager.getSubscription();if(s)await s.unsubscribe()}catch{}
+  save('gw.alert',null);alertUI();toast(T('Alerts turned off'))};
+alertUI();
+
 render();
 if(db.on){pull();setInterval(pull,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});addEventListener('online',pull)}
 }

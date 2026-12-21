@@ -47,6 +47,13 @@ and a link can force a language with `?lang=ar` or `?lang=en`.
 The pages are written in English. In the page scripts, text built from parts goes through `G.t('{n} left', {n})`,
 so the Arabic can put the parts in its own order. Posts that visitors write are shown as they were typed.
 
+## Donor alerts
+
+On the blood donor page, a donor can turn on alerts for their blood type and city. When an urgent request
+that they can help with is posted, their phone shows a notification that opens the request. It uses web push
+(no app store, email or phone number) through a small Supabase server function in
+`supabase/functions/donor-alerts/`. Setup is in [`supabase/README.md`](supabase/README.md#donor-alerts).
+
 ## Link previews
 
 When a page is shared in WhatsApp, X, Facebook, LinkedIn or Telegram it shows a card with a photo, the page

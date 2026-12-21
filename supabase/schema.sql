@@ -154,12 +154,14 @@ revoke all on function public.guard(text, int), public.no_links(text[]) from pub
 -- resolved or month-old blood requests, and the spam-protection log.
 create or replace function public.cleanup_old_posts()
 returns void
-language sql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public as $$
+begin
   delete from food_posts     where pickup_until < now() - interval '2 days';
   delete from volunteer_ops  where day < current_date - 7;
   delete from blood_requests where (resolved and created_at < now() - interval '2 days') or created_at < now() - interval '30 days';
   delete from rate_events    where at < now() - interval '1 day';
-$$;
+  delete from donor_alerts   where created_at < now() - interval '400 days';
+end $$;
 revoke all on function public.cleanup_old_posts() from public, anon, authenticated;
 
 do $$
@@ -309,3 +311,162 @@ grant execute on function
   public.create_blood_donor(text,text,text,date), public.delete_blood_donor(bigint,uuid),
   public.create_blood_request(text,int,text,text,text), public.resolve_blood_request(bigint,uuid,boolean)
 to anon, authenticated;
+
+-- ================================================================== donor alerts
+-- A donor can ask to be told when someone in their city needs blood they can give.
+-- The browser gives us a "push subscription" (a private address for that phone or computer).
+-- It is stored here, never readable by visitors, and used only by the donor-alerts server function
+-- (supabase/functions/donor-alerts) to send the notification. No name, phone or email is stored.
+create table if not exists public.donor_alerts (
+  id          bigint generated always as identity primary key,
+  blood_type  text not null check (blood_type in ('O-','O+','A-','A+','B-','B+','AB-','AB+')),
+  city        text not null check (char_length(city) between 1 and 60),
+  ready_from  date not null default current_date,
+  lang        text not null default 'en' check (lang in ('en','ar')),
+  endpoint    text not null unique check (endpoint ~ '^https://' and char_length(endpoint) <= 1000),
+  p256dh      text not null check (char_length(p256dh) <= 200),
+  auth        text not null check (char_length(auth) <= 100),
+  edit_token  uuid not null default gen_random_uuid(),
+  sent_day    date,
+  sent_count  int not null default 0,
+  created_at  timestamptz not null default now()
+);
+alter table public.donor_alerts enable row level security;
+revoke all on public.donor_alerts from anon, authenticated;
+
+-- can a donor of type d give red cells to a patient of type p?
+create or replace function public.can_give(d text, p text)
+returns boolean language sql immutable set search_path = '' as $$
+  select (right(d,1) = '-' or right(p,1) = '+')
+     and (left(d,1) = 'O' or (d like 'AB%' and p like 'AB%')
+          or (left(d,1) = 'A' and d not like 'AB%' and left(p,1) = 'A')
+          or (left(d,1) = 'B' and (p like 'B%' or p like 'AB%')));
+$$;
+
+-- turn alerts on (or update them) for this browser; returns the token used to turn them off
+create or replace function public.save_donor_alert(p_type text, p_city text, p_last date, p_lang text,
+                                                   p_endpoint text, p_p256dh text, p_auth text)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare t uuid;
+begin
+  perform public.guard('donor_alert', 6);
+  perform public.no_links(p_city);
+  insert into donor_alerts (blood_type, city, ready_from, lang, endpoint, p256dh, auth)
+  values (p_type, trim(p_city), greatest(current_date, coalesce(p_last + 56, current_date)),
+          case when p_lang = 'ar' then 'ar' else 'en' end, p_endpoint, p_p256dh, p_auth)
+  on conflict (endpoint) do update set blood_type = excluded.blood_type, city = excluded.city,
+    ready_from = excluded.ready_from, lang = excluded.lang, p256dh = excluded.p256dh, auth = excluded.auth
+  returning edit_token into t;
+  return t;
+end $$;
+
+create or replace function public.delete_donor_alert(p_token uuid)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from donor_alerts where edit_token = p_token;
+  return found;
+end $$;
+
+-- for the server function only: who should hear about request p_request?
+-- Matching blood, same city, ready to give, and at most 3 alerts a day per donor.
+create or replace function public.alert_targets(p_request bigint)
+returns table (id bigint, endpoint text, p256dh text, auth text, lang text)
+language plpgsql security definer set search_path = public as $$
+declare r blood_requests;
+begin
+  select * into r from blood_requests where blood_requests.id = p_request and not resolved;
+  if not found then return; end if;
+  return query
+  update donor_alerts a
+     set sent_count = case when a.sent_day = current_date then a.sent_count + 1 else 1 end,
+         sent_day = current_date
+   where public.can_give(a.blood_type, r.blood_type)
+     and lower(a.city) = lower(r.city)
+     and a.ready_from <= current_date
+     and (a.sent_day is distinct from current_date or a.sent_count < 3)
+  returning a.id, a.endpoint, a.p256dh, a.auth, a.lang;
+end $$;
+
+-- for the server function only: forget browsers that no longer accept alerts
+create or replace function public.drop_donor_alerts(p_ids bigint[])
+returns void
+language sql security definer set search_path = public as $$
+  delete from donor_alerts where id = any(p_ids);
+$$;
+
+revoke all on function public.save_donor_alert(text,text,date,text,text,text,text), public.delete_donor_alert(uuid),
+  public.alert_targets(bigint), public.drop_donor_alerts(bigint[]) from public, anon, authenticated;
+grant execute on function public.save_donor_alert(text,text,date,text,text,text,text), public.delete_donor_alert(uuid)
+  to anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function public.alert_targets(bigint), public.drop_donor_alerts(bigint[]) to service_role;
+  end if;
+end $$;
+
+-- for the server function only: its settings, kept in the encrypted Vault.
+--   good_works_alert_secret  password the database uses to wake the function (made by the database)
+--   good_works_vapid_public / good_works_vapid_private  the push keys (made by the function on its first run)
+create or replace function public.alert_config()
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare j jsonb;
+begin
+  select coalesce(jsonb_object_agg(name, decrypted_secret), '{}') into j from vault.decrypted_secrets
+   where name in ('good_works_alert_secret', 'good_works_vapid_public', 'good_works_vapid_private');
+  return j;
+end $$;
+
+create or replace function public.set_alert_vapid(p_public text, p_private text)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from vault.secrets where name = 'good_works_vapid_private') then return false; end if;
+  perform vault.create_secret(p_public, 'good_works_vapid_public');
+  perform vault.create_secret(p_private, 'good_works_vapid_private');
+  return true;
+end $$;
+revoke all on function public.alert_config(), public.set_alert_vapid(text, text) from public, anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function public.alert_config(), public.set_alert_vapid(text, text) to service_role;
+  end if;
+end $$;
+
+-- When a blood request is posted, wake the server function. It needs two Vault secrets
+-- (see supabase/README.md, "Donor alerts"): good_works_alert_url and good_works_alert_secret.
+-- If they or the pg_net extension are missing, requests are still saved; only the alerts are skipped.
+do $$ begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_net') then
+    if exists (select 1 from pg_namespace where nspname = 'extensions') then
+      create extension if not exists pg_net with schema extensions;
+    else
+      create extension if not exists pg_net;
+    end if;
+  end if;
+end $$;
+
+create or replace function public.notify_donor_alerts()
+returns trigger
+language plpgsql security definer set search_path = public as $$
+declare u text; s text;
+begin
+  begin
+    select decrypted_secret into u from vault.decrypted_secrets where name = 'good_works_alert_url';
+    select decrypted_secret into s from vault.decrypted_secrets where name = 'good_works_alert_secret';
+    if u is not null and s is not null then
+      perform net.http_post(url := u, body := jsonb_build_object('request_id', new.id),
+        headers := jsonb_build_object('Content-Type', 'application/json', 'x-alert-secret', s));
+    end if;
+  exception when others then
+    null; -- never block a blood request because an alert could not be sent
+  end;
+  return new;
+end $$;
+revoke all on function public.notify_donor_alerts() from public, anon, authenticated;
+
+drop trigger if exists blood_request_alerts on public.blood_requests;
+create trigger blood_request_alerts after insert on public.blood_requests
+  for each row execute function public.notify_donor_alerts();

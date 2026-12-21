@@ -48,3 +48,35 @@ Volunteer names and contacts are in **Table Editor → volunteer_signups**, visi
   Donors stay until they remove themselves. See it in **Integrations → Cron**.
 - Still check the tables now and then. If spam gets past the limits, the next step is a captcha.
 - The schema is safe to run again after changes: it keeps your data.
+
+## Donor alerts
+
+Donors can turn on alerts on the blood donor page. When someone posts an urgent request in their city for
+blood they can give, their phone or computer shows a notification, even when the site is closed.
+No name, phone number or email is needed: the browser gives a private "push address" that only the server
+function can use. Each donor gets at most 3 alerts a day, and only once they are ready to give again
+(56 days after their last donation).
+
+How it fits together:
+
+1. `schema.sql` creates the `donor_alerts` table (visitors can't read it) and a trigger on `blood_requests`.
+2. The trigger calls the `donor-alerts` server function (`functions/donor-alerts/index.ts`) with a password.
+3. The function finds matching donors (`alert_targets`) and sends the notifications.
+   Browsers that have turned alerts off are removed automatically.
+
+To set it up on a new project:
+
+1. Run `schema.sql` (it is safe to run again).
+2. Deploy the function with JWT verification **off** (it checks its own password):
+   `supabase functions deploy donor-alerts --no-verify-jwt`
+3. In the SQL editor, save the function's address and a random password in the Vault:
+   ```sql
+   select vault.create_secret('https://YOUR-PROJECT.supabase.co/functions/v1/donor-alerts', 'good_works_alert_url');
+   select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'good_works_alert_secret');
+   ```
+4. Open `https://YOUR-PROJECT.supabase.co/functions/v1/donor-alerts` in a browser. On its first visit the
+   function makes its own push keys and shows the public one. Put it in `assets/config.js` as `vapid`.
+   The private key stays in the Vault and never needs to be copied anywhere.
+
+Leave `vapid` empty to hide the alerts card. On iPhone and iPad, alerts work only once the site is
+installed to the home screen (iOS 16.4 or later); the page explains this to visitors.

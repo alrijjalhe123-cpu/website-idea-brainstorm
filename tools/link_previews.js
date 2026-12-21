@@ -124,6 +124,8 @@ const meta=p=>{
  await shoot(svgIcon('#2f6fed',512,.65),512,'assets/icon-512.png');
  await shoot(svgIcon('#2f6fed',512,.5),512,'assets/icon-maskable-512.png'); // Android crops this to a circle
  for(const p of PAGES.slice(1))await shoot(svgIcon(p.c,96,.6),96,`assets/icon-${p.dir}.png`);
+ // notification badge (Android shows it small in the status bar, as a white outline)
+ await shoot(`<svg width="96" height="96" viewBox="0 0 24 24"><g transform="translate(1.2 .8) scale(.9)" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${HEART}</g></svg>`,96,'assets/badge.png',true);
  // screenshots for the install window (Android and desktop Chrome show them)
  const shots=[];
  for(const [w,h,dpr,form,pages] of [[390,844,2,'narrow',['','blood-donor/','medicine/']],[1280,800,1,'wide',['']]]){

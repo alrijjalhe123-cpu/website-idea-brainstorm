@@ -3,7 +3,7 @@
    - Photos and fonts: use the saved copy, and refresh it in the background.
    - The shared database (Supabase) is never cached: posts always come live.
    Change VERSION when you rename or remove files, so old copies are cleared. */
-const VERSION='gw-2026-12-21';
+const VERSION='gw-2026-12-21b';
 const SITES=['food-share','volunteer','blood-donor','medicine','budget','study','recycle'];
 const CORE=['./','index.html','manifest.webmanifest',
   ...SITES.flatMap(s=>[s+'/',s+'/index.html']),
@@ -50,4 +50,21 @@ self.addEventListener('fetch',e=>{
     e.respondWith(savedFirst(req));
   }
   // everything else (the shared database, photo links) goes straight to the network
+});
+
+/* ---- donor alerts: show the notification, and open the request when it is tapped ---- */
+self.addEventListener('push',e=>{
+  let m={};try{m=e.data?e.data.json():{}}catch{m={title:'Good Works',body:e.data&&e.data.text()}}
+  const ar=m.lang==='ar';
+  e.waitUntil(self.registration.showNotification(m.title||(ar?'أعمال الخير':'Good Works'),{
+    body:m.body||'',tag:m.tag||'good-works',renotify:true,requireInteraction:true,lang:ar?'ar':'en',dir:ar?'rtl':'ltr',
+    icon:'assets/icon-192.png',badge:'assets/badge.png',data:{url:m.url||'blood-donor/'}}));
+});
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  const url=new URL(e.notification.data&&e.notification.data.url||'blood-donor/',self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(ws=>{
+    const w=ws.find(c=>c.url.startsWith(self.registration.scope));
+    return w?w.navigate(url).then(c=>(c||w).focus()):self.clients.openWindow(url);
+  }));
 });
