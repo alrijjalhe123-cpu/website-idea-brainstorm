@@ -47,6 +47,13 @@ and a link can force a language with `?lang=ar` or `?lang=en`.
 The pages are written in English. In the page scripts, text built from parts goes through `G.t('{n} left', {n})`,
 so the Arabic can put the parts in its own order. Posts that visitors write are shown as they were typed.
 
+## Link previews
+
+When a page is shared in WhatsApp, X, Facebook, LinkedIn or Telegram it shows a card with a photo, the page
+name and a short description. The pictures are in `assets/share/`, and the tags are between
+`<!-- share:start -->` and `<!-- share:end -->` in each page. Both are made by `node tools/link_previews.js`.
+Run it again after changing a description, or set `BASE` in it first if the site moves to its own domain.
+
 ## Run it
 
 Open `index.html` in a browser, or serve the folder:
