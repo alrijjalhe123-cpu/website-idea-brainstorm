@@ -3,10 +3,12 @@
    - Photos and fonts: use the saved copy, and refresh it in the background.
    - The shared database (Supabase) is never cached: posts always come live.
    Change VERSION when you rename or remove files, so old copies are cleared. */
-const VERSION='gw-2026-12-21b';
+const VERSION='gw-2026-12-21d';
 const SITES=['food-share','volunteer','blood-donor','medicine','budget','study','recycle'];
+const PAGES=[...SITES,'map'];
 const CORE=['./','index.html','manifest.webmanifest',
-  ...SITES.flatMap(s=>[s+'/',s+'/index.html']),
+  ...PAGES.flatMap(s=>[s+'/',s+'/index.html']),
+  'assets/map.js','assets/vendor/leaflet/leaflet.js','assets/vendor/leaflet/leaflet.css',
   'assets/site.css','assets/site.js','assets/db.js','assets/config.js','assets/credits.js','assets/hot.js',
   'assets/i18n.js','assets/i18n/ar.js','assets/icon.svg','assets/icon-192.png',
   // the drawings are small, so a page still has pictures offline before its photos were ever loaded

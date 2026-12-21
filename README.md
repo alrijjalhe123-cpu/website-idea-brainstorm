@@ -11,6 +11,7 @@
 | `budget/` | Student Budget | Monthly spending tracker with category chart and savings goal |
 | `study/` | Study Planner | Turns exam dates into a daily revision plan, with a focus timer |
 | `recycle/` | Which Bin? | Look up which bin an item goes in, plus a sorting quiz |
+| `map/` | Help Near You | One map of food to share, volunteering and urgent blood requests nearby |
 
 ## How it's built
 
@@ -46,6 +47,17 @@ and a link can force a language with `?lang=ar` or `?lang=en`.
 
 The pages are written in English. In the page scripts, text built from parts goes through `G.t('{n} left', {n})`,
 so the Arabic can put the parts in its own order. Posts that visitors write are shown as they were typed.
+
+## Map
+
+`map/` shows food, volunteering and urgent blood requests that have a location, with filters, place search
+and a "Near me" button that sorts the list by distance. Each form on those three boards has an optional
+"Add a location" step with a small map. Food locations are stored rounded to about 1 km and shown as a
+circle, so a giver's home is never pinned. Blood donors are never shown on the map.
+
+It uses [Leaflet](https://leafletjs.com) (kept in `assets/vendor/leaflet/`), map tiles from
+[OpenStreetMap](https://www.openstreetmap.org/copyright) and place search from Nominatim. Both are free for
+light use; if the site gets heavy traffic, switch the tile address in `assets/map.js` to a tile service with a key.
 
 ## Donor alerts
 

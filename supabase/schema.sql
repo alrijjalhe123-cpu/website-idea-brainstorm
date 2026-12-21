@@ -77,6 +77,15 @@ create table if not exists public.blood_requests (
 );
 
 -- ------------------------------------------------------------------ who can read what
+-- Optional map location (added later, so also safe on an existing database).
+-- Food posts are stored rounded to about 1 km so a home address is never shown.
+alter table public.food_posts     add column if not exists lat double precision check (lat between -90 and 90),
+                                  add column if not exists lng double precision check (lng between -180 and 180);
+alter table public.volunteer_ops  add column if not exists lat double precision check (lat between -90 and 90),
+                                  add column if not exists lng double precision check (lng between -180 and 180);
+alter table public.blood_requests add column if not exists lat double precision check (lat between -90 and 90),
+                                  add column if not exists lng double precision check (lng between -180 and 180);
+
 alter table public.food_posts        enable row level security;
 alter table public.volunteer_ops     enable row level security;
 alter table public.volunteer_signups enable row level security;
@@ -86,13 +95,13 @@ alter table public.blood_requests    enable row level security;
 revoke all on public.food_posts, public.volunteer_ops, public.volunteer_signups,
               public.blood_donors, public.blood_requests from anon, authenticated;
 
-grant select (id, item, serves, type, area, contact, note, created_at, pickup_until, claimed)
+grant select (id, item, serves, type, area, contact, note, created_at, pickup_until, claimed, lat, lng)
   on public.food_posts to anon, authenticated;
-grant select (id, title, org, cause, day, time_from, time_to, spots, taken, created_at)
+grant select (id, title, org, cause, day, time_from, time_to, spots, taken, created_at, lat, lng)
   on public.volunteer_ops to anon, authenticated;
 grant select (id, first_name, blood_type, city, last_donation, created_at)
   on public.blood_donors to anon, authenticated;
-grant select (id, blood_type, units, hospital, city, contact, created_at, resolved)
+grant select (id, blood_type, units, hospital, city, contact, created_at, resolved, lat, lng)
   on public.blood_requests to anon, authenticated;
 -- volunteer_signups: no grant at all, so visitors can never read names or contacts.
 
@@ -173,15 +182,19 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------ food sharing
+drop function if exists public.create_food_post(text,int,text,text,text,text,int);
 create or replace function public.create_food_post(p_item text, p_serves int, p_type text, p_area text,
-                                        p_contact text, p_note text, p_hours int)
+                                        p_contact text, p_note text, p_hours int,
+                                        p_lat double precision default null, p_lng double precision default null)
 returns table (id bigint, edit_token uuid)
 language sql security definer set search_path = public as $$
   select public.guard('food_post', 6);
   select public.no_links(p_item, p_area, p_contact, p_note);
-  insert into food_posts (item, serves, type, area, contact, note, pickup_until)
+  insert into food_posts (item, serves, type, area, contact, note, pickup_until, lat, lng)
   values (trim(p_item), p_serves, p_type, trim(p_area), trim(p_contact), coalesce(trim(p_note), ''),
-          now() + make_interval(hours => least(greatest(p_hours, 1), 168)))
+          now() + make_interval(hours => least(greatest(p_hours, 1), 168)),
+          case when p_lng is not null then round(p_lat::numeric, 2) end,
+          case when p_lat is not null then round(p_lng::numeric, 2) end)
   returning food_posts.id, food_posts.edit_token;
 $$;
 
@@ -211,14 +224,18 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------ volunteering
+drop function if exists public.create_volunteer_op(text,text,text,date,time,time,int);
 create or replace function public.create_volunteer_op(p_title text, p_org text, p_cause text, p_day date,
-                                           p_from time, p_to time, p_spots int)
+                                           p_from time, p_to time, p_spots int,
+                                           p_lat double precision default null, p_lng double precision default null)
 returns table (id bigint, edit_token uuid)
 language sql security definer set search_path = public as $$
   select public.guard('volunteer_op', 6);
   select public.no_links(p_title, p_org);
-  insert into volunteer_ops (title, org, cause, day, time_from, time_to, spots)
-  values (trim(p_title), trim(p_org), p_cause, p_day, p_from, p_to, p_spots)
+  insert into volunteer_ops (title, org, cause, day, time_from, time_to, spots, lat, lng)
+  values (trim(p_title), trim(p_org), p_cause, p_day, p_from, p_to, p_spots,
+          case when p_lng is not null then round(p_lat::numeric, 5) end,
+          case when p_lat is not null then round(p_lng::numeric, 5) end)
   returning volunteer_ops.id, volunteer_ops.edit_token;
 $$;
 
@@ -276,13 +293,17 @@ begin
   return found;
 end $$;
 
-create or replace function public.create_blood_request(p_type text, p_units int, p_hospital text, p_city text, p_contact text)
+drop function if exists public.create_blood_request(text,int,text,text,text);
+create or replace function public.create_blood_request(p_type text, p_units int, p_hospital text, p_city text, p_contact text,
+                                            p_lat double precision default null, p_lng double precision default null)
 returns table (id bigint, edit_token uuid)
 language sql security definer set search_path = public as $$
   select public.guard('blood_request', 4);
   select public.no_links(p_hospital, p_city, p_contact);
-  insert into blood_requests (blood_type, units, hospital, city, contact)
-  values (p_type, p_units, trim(p_hospital), trim(p_city), trim(p_contact))
+  insert into blood_requests (blood_type, units, hospital, city, contact, lat, lng)
+  values (p_type, p_units, trim(p_hospital), trim(p_city), trim(p_contact),
+          case when p_lng is not null then round(p_lat::numeric, 5) end,
+          case when p_lat is not null then round(p_lng::numeric, 5) end)
   returning blood_requests.id, blood_requests.edit_token;
 $$;
 
@@ -296,20 +317,20 @@ end $$;
 
 -- ------------------------------------------------------------------ permissions for the functions
 revoke all on function
-  public.create_food_post(text,int,text,text,text,text,int), public.claim_food_post(bigint),
+  public.create_food_post(text,int,text,text,text,text,int,double precision,double precision), public.claim_food_post(bigint),
   public.unclaim_food_post(bigint,uuid), public.delete_food_post(bigint,uuid),
-  public.create_volunteer_op(text,text,text,date,time,time,int), public.delete_volunteer_op(bigint,uuid),
+  public.create_volunteer_op(text,text,text,date,time,time,int,double precision,double precision), public.delete_volunteer_op(bigint,uuid),
   public.signup_volunteer(bigint,text,text), public.cancel_volunteer_signup(uuid),
   public.create_blood_donor(text,text,text,date), public.delete_blood_donor(bigint,uuid),
-  public.create_blood_request(text,int,text,text,text), public.resolve_blood_request(bigint,uuid,boolean)
+  public.create_blood_request(text,int,text,text,text,double precision,double precision), public.resolve_blood_request(bigint,uuid,boolean)
 from public;
 grant execute on function
-  public.create_food_post(text,int,text,text,text,text,int), public.claim_food_post(bigint),
+  public.create_food_post(text,int,text,text,text,text,int,double precision,double precision), public.claim_food_post(bigint),
   public.unclaim_food_post(bigint,uuid), public.delete_food_post(bigint,uuid),
-  public.create_volunteer_op(text,text,text,date,time,time,int), public.delete_volunteer_op(bigint,uuid),
+  public.create_volunteer_op(text,text,text,date,time,time,int,double precision,double precision), public.delete_volunteer_op(bigint,uuid),
   public.signup_volunteer(bigint,text,text), public.cancel_volunteer_signup(uuid),
   public.create_blood_donor(text,text,text,date), public.delete_blood_donor(bigint,uuid),
-  public.create_blood_request(text,int,text,text,text), public.resolve_blood_request(bigint,uuid,boolean)
+  public.create_blood_request(text,int,text,text,text,double precision,double precision), public.resolve_blood_request(bigint,uuid,boolean)
 to anon, authenticated;
 
 -- ================================================================== donor alerts

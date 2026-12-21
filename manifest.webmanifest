@@ -120,6 +120,19 @@
    ]
   },
   {
+   "name": "Help Near You",
+   "short_name": "Help Near You",
+   "description": "One map of ways to help nearby: food neighbours are giving away, volunteer jobs and urgent blood requests.",
+   "url": "map/",
+   "icons": [
+    {
+     "src": "assets/icon-map.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
    "name": "Which Bin?",
    "short_name": "Which Bin?",
    "description": "Search any household item to see which bin it goes in, then test yourself with a quick quiz.",

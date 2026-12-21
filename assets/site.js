@@ -35,6 +35,9 @@ const G=window.G={SITES,esc,pad,t:I.t,loc:I.loc,ar:I.ar,
     const step=t=>{const p=Math.min(1,(t-t0)/dur),e=1-(1-p)**3;el.textContent=fmt(from+(to-from)*e);if(p<1)requestAnimationFrame(step)};
     requestAnimationFrame(step);
   },
+  // highlight the card a link pointed at (?focus=ID), once it is on the page
+  focus(prefix){const id=new URLSearchParams(location.search).get('focus'),el=id&&document.getElementById(prefix+id);
+    if(!el||el.dataset.focused)return;el.dataset.focused=1;el.classList.add('flash');el.scrollIntoView({block:'center',behavior:'smooth'})},
   async copy(text,msg='Copied'){try{await navigator.clipboard.writeText(text);G.toast(msg)}catch{G.toast('Copy failed. Select the text and copy it yourself.')}}
 };
 
@@ -48,7 +51,7 @@ if(nav){
     <a class="brand" href="${base}index.html"><i>${LOGO}</i>Good Works${site?`<small>/ <span>${esc(site.name)}</span></small>`:''}</a>
     <nav aria-label="Page sections">${links.map(([h,t])=>`<a class="hide-s" href="${h}">${esc(t)}</a>`).join('')}
       <div class="menu"><button type="button" aria-expanded="false" aria-haspopup="true">Projects <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
-      <ul>${SITES.map(s=>`<li><a href="${base}${s.dir}/index.html" ${s.dir===cur?'aria-current="page"':''}><span style="background:${s.c}"></span>${s.name}</a></li>`).join('')}</ul></div>
+      <ul><li><a href="${base}map/index.html" ${cur==='map'?'aria-current="page"':''} class="maplink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2f6fed" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Help near you (map)</a></li>${SITES.map(s=>`<li><a href="${base}${s.dir}/index.html" ${s.dir===cur?'aria-current="page"':''}><span style="background:${s.c}"></span>${s.name}</a></li>`).join('')}</ul></div>
       <button type="button" class="install" hidden aria-label="Install app" title="Install app"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Install app</span></button>
       <button type="button" class="lang" data-noi18n lang="${I.ar?'en':'ar'}" aria-label="${I.ar?'Switch to English':'التبديل إلى العربية'}">${I.ar?'English':'العربية'}</button>
     </nav></div>`;
@@ -95,9 +98,9 @@ if(foot){
     <div><a class="brand" href="${base}index.html"><i style="background:${site?site.c:'#2f6fed'}">${LOGO}</i>Good Works</a><p>${esc(foot.dataset.about||'Small, free tools that help neighbours, students and families every day.')}</p></div>
     <div><h4>Community</h4><ul>${SITES.slice(0,3).map(s=>`<li><a href="${base}${s.dir}/index.html">${s.name}</a></li>`).join('')}</ul></div>
     <div><h4>Everyday life</h4><ul>${SITES.slice(3).map(s=>`<li><a href="${base}${s.dir}/index.html">${s.name}</a></li>`).join('')}</ul></div>
-    <div class="legal" id="credits">${esc(foot.dataset.legal||'')} ${(()=>{const on=window.GOOD_DB&&GOOD_DB.url,site=document.body.dataset.site;
+    <div class="legal" id="credits"><span>${esc(foot.dataset.legal||'')}</span> <span>${(()=>{const on=window.GOOD_DB&&GOOD_DB.url,site=document.body.dataset.site;
       if(!site)return on?'Food, volunteering and blood donor boards are shared with everyone. The other tools save only in your own browser.':'Everything you enter is saved only in your own browser.';
-      return on&&['food-share','volunteer','blood-donor'].includes(site)?'Posts on this board are shared with everyone who visits.':'Everything you enter is saved only in your own browser.'})()}</div></div>`;
+      return on&&['food-share','volunteer','blood-donor','map'].includes(site)?'Posts on this board are shared with everyone who visits.':'Everything you enter is saved only in your own browser.'})()}</span></div></div>`;
 }
 
 /* ---- pictures: photo if credited in credits.js, else the drawing ---- */

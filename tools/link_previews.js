@@ -33,6 +33,9 @@ const PAGES=[
  {dir:'study',title:'Study Planner',kick:'Exam revision',c:'#c98a00',photo:'study',
   desc:'Turn exam dates into a calm, day-by-day revision plan with a built-in focus timer.',
   ar:'خطة هادئة لكل امتحان'},
+ {dir:'map',title:'Help Near You',kick:'Map',c:'#2f6fed',photo:'how',
+  desc:'One map of ways to help nearby: food neighbours are giving away, volunteer jobs and urgent blood requests.',
+  ar:'كل طرق المساعدة القريبة منك على خريطة واحدة'},
  {dir:'recycle',title:'Which Bin?',kick:'Recycling guide',c:'#15803d',photo:'recycle',
   desc:'Search any household item to see which bin it goes in, then test yourself with a quick quiz.',
   ar:'في أي حاوية يوضع؟ ابحث واعرف'}];

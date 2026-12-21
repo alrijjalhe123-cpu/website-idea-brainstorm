@@ -89,7 +89,7 @@
     <span class="kicker">Blood donation</span>
     <h1>One donation can help save up to three lives.</h1>
     <p class="lead">Find a matching donor in your city in seconds, or register so people can find you when it matters.</p>
-    <div class="actions"><a class="btn" href="#find">Find a donor</a><button type="button" class="btn sec" id="openReg">Become a donor</button></div>
+    <div class="actions"><a class="btn" href="#find">Find a donor</a><button type="button" class="btn sec" id="openReg">Become a donor</button><a class="btn sec" href="../map/index.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>See on the map</a></div>
   </div>
 </section>
 
@@ -159,6 +159,7 @@
     <label for="rCity">City</label><input id="rCity" required>
     <label for="rPhone">Hospital contact (blood bank or ward phone)</label><input id="rPhone" required>
     <p class="note" style="margin:4px 0 0">Shown to everyone. Use the hospital's number, not a personal one.</p>
+    <div id="rLoc"></div>
     <div class="actions"><button type="submit" value="ok">Post request</button><button type="button" class="sec" data-close>Cancel</button></div>
   </div>
 </form></dialog>
@@ -168,6 +169,7 @@
 <script src="../assets/config.js"></script>
 <script src="../assets/site.js"></script>
 <script src="../assets/db.js"></script>
+<script src="../assets/map.js"></script>
 <script>
 {
 const {$,esc,load,save,toast,countUp,ds,day,parse,db}=G,T=G.t;
@@ -256,9 +258,10 @@ $('f').addEventListener('submit',async e=>{if(e.submitter?.value!=='ok')return;
     need=d.type;$('city').value='';e.target.reset();
     db.keep('donor:'+r[0].id,r[0].edit_token);await pull()}
   else{need=d.type;$('city').value='';e.target.reset();d.id=Date.now();db.keep('donor:'+d.id,'local');donors.push(d);render()}$('alType').value=d.type;$('alCity').value=d.city;$('alLast').value=d.last;toast('Thank you for registering as a donor!');$('find').scrollIntoView()});
+const loc=GMAP.picker($('rLoc'),{kind:'blood'});
 $('rf').addEventListener('submit',async e=>{if(e.submitter?.value!=='ok')return;
-  const r={type:$('rType').value,units:+$('rUnits').value||1,hosp:$('rHosp').value.trim(),city:$('rCity').value.trim(),phone:$('rPhone').value.trim()};
-  if(db.on){const x=await db.run(()=>db.rpc('create_blood_request',{p_type:r.type,p_units:r.units,p_hospital:r.hosp,p_city:r.city,p_contact:r.phone}));if(!x)return $('dReq').showModal();
+  const r={type:$('rType').value,units:+$('rUnits').value||1,hosp:$('rHosp').value.trim(),city:$('rCity').value.trim(),phone:$('rPhone').value.trim(),...(loc.get()||{})};
+  if(db.on){const x=await db.run(()=>db.rpc('create_blood_request',{p_type:r.type,p_units:r.units,p_hospital:r.hosp,p_city:r.city,p_contact:r.phone,p_lat:r.lat??null,p_lng:r.lng??null}));if(!x)return $('dReq').showModal();
     e.target.reset();
     db.keep('req:'+x[0].id,x[0].edit_token);await pull()}
   else{e.target.reset();reqs.push({id:Date.now(),...r,at:Date.now()});render()}
