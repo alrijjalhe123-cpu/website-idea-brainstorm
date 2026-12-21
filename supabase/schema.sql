@@ -1,0 +1,245 @@
+-- Good Works: shared database for food sharing, volunteering and blood donors.
+-- Run this once in Supabase: Dashboard → SQL Editor → New query → paste → Run.
+-- It is safe to run again: it drops and recreates the functions, and only creates tables that don't exist yet.
+--
+-- Security model
+--   * Visitors (the "anon" role) can READ only the public columns listed below.
+--   * Visitors can't write to the tables directly. Every change goes through a function that
+--     checks its input. Creating a post returns a secret edit_token that only that browser keeps.
+--     Deleting or resolving a post needs that token, so visitors can't remove other people's posts.
+--   * Volunteer sign-up names and contacts are never readable by visitors. Organisers see them
+--     in the Supabase dashboard (Table Editor → volunteer_signups).
+--   * Blood donors are stored WITHOUT phone numbers.
+
+create extension if not exists pgcrypto;
+
+-- ------------------------------------------------------------------ tables
+create table if not exists public.food_posts (
+  id            bigint generated always as identity primary key,
+  item          text not null check (char_length(item) between 1 and 120),
+  serves        int  not null default 1 check (serves between 1 and 500),
+  type          text not null check (type in ('Bakery','Cooked meal','Fruit & veg','Packaged','Dairy')),
+  area          text not null check (char_length(area) between 1 and 80),
+  contact       text not null check (char_length(contact) between 1 and 120),
+  note          text not null default '' check (char_length(note) <= 200),
+  created_at    timestamptz not null default now(),
+  pickup_until  timestamptz not null,
+  claimed       boolean not null default false,
+  edit_token    uuid not null default gen_random_uuid(),
+  claim_token   uuid
+);
+
+create table if not exists public.volunteer_ops (
+  id          bigint generated always as identity primary key,
+  title       text not null check (char_length(title) between 1 and 120),
+  org         text not null check (char_length(org) between 1 and 120),
+  cause       text not null check (cause in ('Food','Shelter','Education','Environment','Elderly','Health')),
+  day         date not null,
+  time_from   time not null,
+  time_to     time not null check (time_to > time_from),
+  spots       int  not null check (spots between 1 and 500),
+  taken       int  not null default 0 check (taken >= 0 and taken <= spots),
+  created_at  timestamptz not null default now(),
+  edit_token  uuid not null default gen_random_uuid()
+);
+
+create table if not exists public.volunteer_signups (
+  id            bigint generated always as identity primary key,
+  op_id         bigint not null references public.volunteer_ops(id) on delete cascade,
+  name          text not null check (char_length(name) between 1 and 80),
+  contact       text not null check (char_length(contact) between 1 and 120),
+  created_at    timestamptz not null default now(),
+  cancel_token  uuid not null default gen_random_uuid()
+);
+
+create table if not exists public.blood_donors (
+  id             bigint generated always as identity primary key,
+  first_name     text not null check (char_length(first_name) between 1 and 40),
+  blood_type     text not null check (blood_type in ('O-','O+','A-','A+','B-','B+','AB-','AB+')),
+  city           text not null check (char_length(city) between 1 and 80),
+  last_donation  date check (last_donation <= current_date),
+  created_at     timestamptz not null default now(),
+  edit_token     uuid not null default gen_random_uuid()
+);
+
+create table if not exists public.blood_requests (
+  id          bigint generated always as identity primary key,
+  blood_type  text not null check (blood_type in ('O-','O+','A-','A+','B-','B+','AB-','AB+')),
+  units       int  not null check (units between 1 and 50),
+  hospital    text not null check (char_length(hospital) between 1 and 120),
+  city        text not null check (char_length(city) between 1 and 80),
+  contact     text not null check (char_length(contact) between 1 and 120),
+  created_at  timestamptz not null default now(),
+  resolved    boolean not null default false,
+  edit_token  uuid not null default gen_random_uuid()
+);
+
+-- ------------------------------------------------------------------ who can read what
+alter table public.food_posts        enable row level security;
+alter table public.volunteer_ops     enable row level security;
+alter table public.volunteer_signups enable row level security;
+alter table public.blood_donors      enable row level security;
+alter table public.blood_requests    enable row level security;
+
+revoke all on public.food_posts, public.volunteer_ops, public.volunteer_signups,
+              public.blood_donors, public.blood_requests from anon, authenticated;
+
+grant select (id, item, serves, type, area, contact, note, created_at, pickup_until, claimed)
+  on public.food_posts to anon, authenticated;
+grant select (id, title, org, cause, day, time_from, time_to, spots, taken, created_at)
+  on public.volunteer_ops to anon, authenticated;
+grant select (id, first_name, blood_type, city, last_donation, created_at)
+  on public.blood_donors to anon, authenticated;
+grant select (id, blood_type, units, hospital, city, contact, created_at, resolved)
+  on public.blood_requests to anon, authenticated;
+-- volunteer_signups: no grant at all, so visitors can never read names or contacts.
+
+drop policy if exists "public read" on public.food_posts;
+drop policy if exists "public read" on public.volunteer_ops;
+drop policy if exists "public read" on public.blood_donors;
+drop policy if exists "public read" on public.blood_requests;
+create policy "public read" on public.food_posts     for select using (true);
+create policy "public read" on public.volunteer_ops  for select using (true);
+create policy "public read" on public.blood_donors   for select using (true);
+create policy "public read" on public.blood_requests for select using (true);
+
+-- ------------------------------------------------------------------ food sharing
+drop function if exists public.create_food_post(text,int,text,text,text,text,int);
+create function public.create_food_post(p_item text, p_serves int, p_type text, p_area text,
+                                        p_contact text, p_note text, p_hours int)
+returns table (id bigint, edit_token uuid)
+language sql security definer set search_path = public as $$
+  insert into food_posts (item, serves, type, area, contact, note, pickup_until)
+  values (trim(p_item), p_serves, p_type, trim(p_area), trim(p_contact), coalesce(trim(p_note), ''),
+          now() + make_interval(hours => least(greatest(p_hours, 1), 168)))
+  returning food_posts.id, food_posts.edit_token;
+$$;
+
+drop function if exists public.claim_food_post(bigint);
+create function public.claim_food_post(p_id bigint)
+returns uuid
+language sql security definer set search_path = public as $$
+  update food_posts set claimed = true, claim_token = gen_random_uuid()
+  where id = p_id and not claimed and pickup_until > now()
+  returning claim_token;
+$$;
+
+drop function if exists public.unclaim_food_post(bigint, uuid);
+create function public.unclaim_food_post(p_id bigint, p_token uuid)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  update food_posts set claimed = false, claim_token = null where id = p_id and claim_token = p_token;
+  return found;
+end $$;
+
+drop function if exists public.delete_food_post(bigint, uuid);
+create function public.delete_food_post(p_id bigint, p_token uuid)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from food_posts where id = p_id and edit_token = p_token;
+  return found;
+end $$;
+
+-- ------------------------------------------------------------------ volunteering
+drop function if exists public.create_volunteer_op(text,text,text,date,time,time,int);
+create function public.create_volunteer_op(p_title text, p_org text, p_cause text, p_day date,
+                                           p_from time, p_to time, p_spots int)
+returns table (id bigint, edit_token uuid)
+language sql security definer set search_path = public as $$
+  insert into volunteer_ops (title, org, cause, day, time_from, time_to, spots)
+  values (trim(p_title), trim(p_org), p_cause, p_day, p_from, p_to, p_spots)
+  returning volunteer_ops.id, volunteer_ops.edit_token;
+$$;
+
+drop function if exists public.delete_volunteer_op(bigint, uuid);
+create function public.delete_volunteer_op(p_id bigint, p_token uuid)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from volunteer_ops where id = p_id and edit_token = p_token;
+  return found;
+end $$;
+
+drop function if exists public.signup_volunteer(bigint, text, text);
+create function public.signup_volunteer(p_op_id bigint, p_name text, p_contact text)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare t uuid;
+begin
+  -- the row lock stops two people taking the last spot at the same time
+  perform 1 from volunteer_ops where id = p_op_id and taken < spots and day >= current_date for update;
+  if not found then return null; end if;
+  update volunteer_ops set taken = taken + 1 where id = p_op_id;
+  insert into volunteer_signups (op_id, name, contact) values (p_op_id, trim(p_name), trim(p_contact))
+  returning cancel_token into t;
+  return t;
+end $$;
+
+drop function if exists public.cancel_volunteer_signup(uuid);
+create function public.cancel_volunteer_signup(p_token uuid)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+declare op bigint;
+begin
+  delete from volunteer_signups where cancel_token = p_token returning op_id into op;
+  if op is null then return false; end if;
+  update volunteer_ops set taken = greatest(taken - 1, 0) where id = op;
+  return true;
+end $$;
+
+-- ------------------------------------------------------------------ blood donors
+drop function if exists public.create_blood_donor(text,text,text,date);
+create function public.create_blood_donor(p_first_name text, p_type text, p_city text, p_last date)
+returns table (id bigint, edit_token uuid)
+language sql security definer set search_path = public as $$
+  insert into blood_donors (first_name, blood_type, city, last_donation)
+  values (trim(p_first_name), p_type, trim(p_city), p_last)
+  returning blood_donors.id, blood_donors.edit_token;
+$$;
+
+drop function if exists public.delete_blood_donor(bigint, uuid);
+create function public.delete_blood_donor(p_id bigint, p_token uuid)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from blood_donors where id = p_id and edit_token = p_token;
+  return found;
+end $$;
+
+drop function if exists public.create_blood_request(text,int,text,text,text);
+create function public.create_blood_request(p_type text, p_units int, p_hospital text, p_city text, p_contact text)
+returns table (id bigint, edit_token uuid)
+language sql security definer set search_path = public as $$
+  insert into blood_requests (blood_type, units, hospital, city, contact)
+  values (p_type, p_units, trim(p_hospital), trim(p_city), trim(p_contact))
+  returning blood_requests.id, blood_requests.edit_token;
+$$;
+
+drop function if exists public.resolve_blood_request(bigint, uuid, boolean);
+create function public.resolve_blood_request(p_id bigint, p_token uuid, p_resolved boolean default true)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  update blood_requests set resolved = p_resolved where id = p_id and edit_token = p_token;
+  return found;
+end $$;
+
+-- ------------------------------------------------------------------ permissions for the functions
+revoke all on function
+  public.create_food_post(text,int,text,text,text,text,int), public.claim_food_post(bigint),
+  public.unclaim_food_post(bigint,uuid), public.delete_food_post(bigint,uuid),
+  public.create_volunteer_op(text,text,text,date,time,time,int), public.delete_volunteer_op(bigint,uuid),
+  public.signup_volunteer(bigint,text,text), public.cancel_volunteer_signup(uuid),
+  public.create_blood_donor(text,text,text,date), public.delete_blood_donor(bigint,uuid),
+  public.create_blood_request(text,int,text,text,text), public.resolve_blood_request(bigint,uuid,boolean)
+from public;
+grant execute on function
+  public.create_food_post(text,int,text,text,text,text,int), public.claim_food_post(bigint),
+  public.unclaim_food_post(bigint,uuid), public.delete_food_post(bigint,uuid),
+  public.create_volunteer_op(text,text,text,date,time,time,int), public.delete_volunteer_op(bigint,uuid),
+  public.signup_volunteer(bigint,text,text), public.cancel_volunteer_signup(uuid),
+  public.create_blood_donor(text,text,text,date), public.delete_blood_donor(bigint,uuid),
+  public.create_blood_request(text,int,text,text,text), public.resolve_blood_request(bigint,uuid,boolean)
+to anon, authenticated;

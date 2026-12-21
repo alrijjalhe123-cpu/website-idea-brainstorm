@@ -22,8 +22,17 @@ Plain HTML, CSS and JavaScript. There's no build step and nothing to install.
 - `assets/img/`: the illustrations (SVG), and any real photos you add (see `assets/img/README.md`)
 - `tools/draw_illustrations.py`: draws all the illustrations; run `python3 tools/draw_illustrations.py` after changing it
 - `assets/credits.js`: credits for any real photos
+- `assets/config.js` and `assets/db.js`: connection to the shared database (optional)
+- `supabase/`: the database setup script and a step-by-step guide
 
-Each site saves its data in the visitor's own browser (`localStorage`), so nothing is shared between visitors yet. The sample entries (food posts, donors, medicines, etc.) are made-up examples.
+The personal tools (medicines, budget, study, recycling) save data only in the visitor's own browser (`localStorage`).
+
+The community sites (food sharing, volunteering, blood donors) can share one live database on Supabase.
+Follow [`supabase/README.md`](supabase/README.md) to turn it on. Until `assets/config.js` is filled in,
+they also save to the browser and show made-up sample entries.
+
+Blood donors' phone numbers are never stored or shown. Patients post an urgent request with the hospital's
+contact, and donors call the hospital.
 
 ## Run it
 
@@ -38,5 +47,5 @@ You can also publish it with GitHub Pages (Settings → Pages → deploy from th
 ## Ideas for next steps
 
 - Swap some illustrations for real photos of your community
-- Add a shared database so community sites (food, volunteering, blood donors) show everyone's posts
+- Add sign-in or a captcha if the shared boards get spam
 - Remove or replace the sample data before real use

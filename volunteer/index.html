@@ -52,7 +52,7 @@ aside{position:sticky;top:84px;display:grid;gap:16px}
 </section>
 
 <section class="band" id="find"><div class="wrap">
-  <div class="sechead"><div><span class="kicker">Opportunities</span><h2>Where you're needed</h2></div><p>Groups and times shown are examples. Sign-ups are saved only in this browser.</p></div>
+  <div class="sechead"><div><span class="kicker">Opportunities</span><h2>Where you're needed</h2></div><p id="mode"></p></div>
   <div class="week" id="week" role="group" aria-label="Pick a day"></div>
   <div class="bar"><div class="chips" id="cats" role="group" aria-label="Filter by cause"></div>
     <label class="search" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Search jobs or groups" aria-label="Search" data-nohot></label></div>
@@ -82,6 +82,7 @@ aside{position:sticky;top:84px;display:grid;gap:16px}
   <div class="dh"><h2 style="font-size:24px" id="dTitle">Sign up</h2><p class="note" id="dMeta"></p></div>
   <div class="db"><label for="sName">Your name</label><input id="sName" required autocomplete="name">
   <label for="sPhone">Phone or email</label><input id="sPhone" required>
+  <p class="note" style="margin:4px 0 0">Your name and contact are never shown on the site.</p>
   <div class="actions"><button type="submit" value="ok">Confirm sign-up</button><button type="button" class="sec" data-close>Cancel</button></div></div>
 </form></dialog>
 
@@ -99,12 +100,14 @@ aside{position:sticky;top:84px;display:grid;gap:16px}
 
 <footer class="foot" data-about="Lend a Hand connects people who want to help with local groups who need it." data-legal="Always meet at the organisation's public address."></footer>
 <script src="../assets/credits.js"></script>
+<script src="../assets/config.js"></script>
 <script src="../assets/site.js"></script>
+<script src="../assets/db.js"></script>
 <script>
 {
-const {$,esc,load,save,toast,countUp,ds,day,parse}=G;
+const {$,esc,load,save,toast,countUp,ds,day,parse,db}=G;
 const CATS={Food:['#d9452b','<path d="M4 12h16a8 8 0 0 1-16 0zM12 4v3"/>'],Shelter:['#7c4dbd','<path d="M3 11l9-7 9 7v9H3z"/><path d="M10 20v-6h4v6"/>'],Education:['#2f6fed','<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>'],Environment:['#15803d','<path d="M12 21V11M12 11c-4 0-7-3-7-7 4 0 7 3 7 7zM12 14c3 0 6-2 6-6-3 0-6 2-6 6z"/>'],Elderly:['#c98a00','<circle cx="12" cy="6" r="3"/><path d="M8 21l2-8h4l2 8M12 13v-4"/>'],Health:['#b3122e','<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>']};
-let ops=load('vol.ops',null)||[
+let ops=db.on?[]:load('vol.ops',null)||[
  {id:1,title:'Pack food parcels',org:'City Food Bank',cat:'Food',date:ds(day(1)),time:'09:00 to 12:00',spots:10,taken:6},
  {id:2,title:'Read stories to children',org:'Sunrise Primary School',cat:'Education',date:ds(day(2)),time:'14:00 to 15:30',spots:4,taken:1},
  {id:3,title:'Beach and park clean-up',org:'Green Hands',cat:'Environment',date:ds(day(5)),time:'07:30 to 10:30',spots:25,taken:9},
@@ -113,8 +116,19 @@ let ops=load('vol.ops',null)||[
  {id:6,title:'Help at blood drive desk',org:'Community Health Centre',cat:'Health',date:ds(day(6)),time:'10:00 to 14:00',spots:3,taken:3},
  {id:7,title:'Homework club helper',org:'Eastside Library',cat:'Education',date:ds(day(1)),time:'15:00 to 17:00',spots:6,taken:2},
  {id:8,title:'Plant trees along the river',org:'Green Hands',cat:'Environment',date:ds(day(4)),time:'08:00 to 11:00',spots:15,taken:4}];
-let mine=load('vol.mine',[]);
-let cat='All',pick='all',current=null;
+const MINE=db.on?'vol.mine.shared':'vol.mine';// your sign-ups (with their cancel codes) stay in this browser
+let mine=load(MINE,[]);
+let cat='All',pick='all',current=null,loading=db.on,failed=false;
+$('mode').textContent=db.on?'Live list: spots update for everyone.':'Groups and times shown are examples. Sign-ups are saved only in this browser.';
+const hm=t=>String(t).slice(0,5);
+async function pull(){
+  try{
+    const rows=await db.list('volunteer_ops','select=id,title,org,cause,day,time_from,time_to,spots,taken&day=gte.'+ds(day(0))+'&order=day.asc,time_from.asc&limit=300');
+    ops=rows.map(r=>({id:r.id,title:r.title,org:r.org,cat:r.cause,date:r.day,time:`${hm(r.time_from)} to ${hm(r.time_to)}`,spots:r.spots,taken:r.taken}));failed=false;
+  }catch(e){console.error(e);failed=true}
+  loading=false;render();
+}
+const signup=(id,name,contact)=>db.rpc('signup_volunteer',{p_op_id:id,p_name:name,p_contact:contact});
 $('aCat').innerHTML=Object.keys(CATS).map(c=>`<option>${c}</option>`).join('');
 const hours=t=>{const m=String(t).match(/(\d{1,2}):(\d{2}).*?(\d{1,2}):(\d{2})/);return m?Math.max(0,(m[3]*60+ +m[4]-m[1]*60-m[2])/60):2};
 const upcoming=o=>parse(o.date)>=day(0);
@@ -125,7 +139,9 @@ function render(){
   $('cats').innerHTML=['All',...Object.keys(CATS)].map(c=>`<button class="chip" data-c="${c}" aria-pressed="${c===cat}">${c}</button>`).join('');
   const q=$('q').value.trim().toLowerCase();
   const rows=ops.filter(o=>upcoming(o)&&(pick==='all'||o.date===pick)&&(cat==='All'||o.cat===cat)&&(o.title+' '+o.org).toLowerCase().includes(q)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
-  $('list').innerHTML=rows.length?rows.map(o=>{const left=o.spots-o.taken,done=mine.some(m=>m.op===o.id),[c,ic]=CATS[o.cat]||CATS.Food;
+  $('list').innerHTML=loading?'<div class="empty"><b>Loading opportunities…</b></div>'
+    :failed?'<div class="empty"><b>Couldn\'t load opportunities</b>Check your connection. <button type="button" class="sec" id="retry" style="margin-top:12px">Try again</button></div>'
+    :rows.length?rows.map(o=>{const left=o.spots-o.taken,done=mine.some(m=>m.op===o.id),[c,ic]=CATS[o.cat]||CATS.Food;
     return `<article class="card op lift"><div class="ic" style="background:${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></div>
     <div><h3>${esc(o.title)}</h3><p class="meta"><span>${esc(o.org)}</span><span>${esc(parse(o.date).toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'}))}</span><span>${esc(o.time)}</span></p>
     <div class="fill"><span class="track"><i style="width:${Math.min(100,o.taken/o.spots*100)}%"></i></span>${left>0?`${left} of ${o.spots} spots left`:'Full'}</div></div>
@@ -136,27 +152,42 @@ function render(){
   const my=mine.map(m=>ops.find(o=>o.id===m.op)).filter(Boolean);
   countUp($('iCount'),my.length);countUp($('iHours'),my.reduce((s,o)=>s+hours(o.time),0),v=>Math.round(v*10)/10);
   $('mine').innerHTML=my.length?my.map(o=>`<li><div><b>${esc(o.title)}</b><span>${esc(parse(o.date).toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'}))}, ${esc(o.time)}</span></div><button class="ghost" data-x="${o.id}">Cancel</button></li>`).join(''):'<li><span>No sign-ups yet. Pick something to get started.</span></li>';
-  save('vol.ops',ops);save('vol.mine',mine);
+  if(!db.on)save('vol.ops',ops);save(MINE,mine);
 }
 const openAdd=()=>{$('aDate').value=ds(day(1));$('dAdd').showModal()};
 $('openAdd').onclick=openAdd;$('openAdd2').onclick=openAdd;
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.c){cat=b.dataset.c;render()}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='retry'){loading=true;render();pull()}
+  else if(b.dataset.c){cat=b.dataset.c;render()}
   else if(b.dataset.d){pick=b.dataset.d;render()}
   else if(b.dataset.id){const id=+b.dataset.id;
     if(mine.some(m=>m.op===id)){return toast('You are already signed up. Cancel it from Your impact.')}
     current=id;const o=ops.find(o=>o.id===id);$('dTitle').textContent=o.title;$('dMeta').textContent=`${o.org} · ${parse(o.date).toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'})} · ${o.time}`;$('dSign').showModal()}
-  else if(b.dataset.x){const id=+b.dataset.x,m=mine.find(m=>m.op===id),o=ops.find(o=>o.id===id);mine=mine.filter(x=>x!==m);if(o)o.taken=Math.max(0,o.taken-1);render();
+  else if(b.dataset.x){const id=+b.dataset.x,m=mine.find(m=>m.op===id),o=ops.find(o=>o.id===id);
+    if(db.on){if(await db.run(()=>db.rpc('cancel_volunteer_signup',{p_token:m.token}))===undefined)return;
+      mine=mine.filter(x=>x!==m);await pull();
+      return toast('Sign-up cancelled',()=>db.run(async()=>{const t=await signup(id,m.name,m.contact);if(t){mine.push({...m,token:t})}else toast('Sorry, that spot was taken.');await pull()}))}
+    mine=mine.filter(x=>x!==m);if(o)o.taken=Math.max(0,o.taken-1);render();
     toast('Sign-up cancelled',()=>{mine.push(m);if(o)o.taken++;render()})}
 });
-$('sf').addEventListener('submit',e=>{if(e.submitter?.value!=='ok')return;const o=ops.find(o=>o.id===current);
+$('sf').addEventListener('submit',async e=>{if(e.submitter?.value!=='ok')return;const o=ops.find(o=>o.id===current);
+  if(db.on){const name=$('sName').value.trim(),contact=$('sPhone').value.trim(),t=await db.run(()=>signup(current,name,contact));
+    if(t===undefined)return;
+    if(t){mine.push({op:current,name,contact,token:t});toast(`You're signed up for ${o.title}. Thank you!`)}else toast('Sorry, this one just filled up.');
+    return pull()}
   if(o&&o.taken<o.spots){o.taken++;mine.push({op:current,name:$('sName').value,contact:$('sPhone').value});toast(`You're signed up for ${o.title}. Thank you!`)}render()});
-$('f').addEventListener('submit',e=>{if(e.submitter?.value!=='ok')return;
+$('f').addEventListener('submit',async e=>{if(e.submitter?.value!=='ok')return;
+  if($('aTo').value<=$('aFrom').value){e.preventDefault();return toast('The end time must be after the start time.')}
+  if(db.on){const a={p_title:$('aTitle').value.trim(),p_org:$('aOrg').value.trim(),p_cause:$('aCat').value,p_day:$('aDate').value,p_from:$('aFrom').value,p_to:$('aTo').value,p_spots:+$('aSpots').value||1};
+    e.target.reset();cat='All';pick='all';
+    const r=await db.run(()=>db.rpc('create_volunteer_op',a));if(!r)return;
+    db.keep('vol:'+r[0].id,r[0].edit_token);await pull();toast('Opportunity added');return $('find').scrollIntoView()}
   ops.push({id:Date.now(),title:$('aTitle').value.trim(),org:$('aOrg').value.trim(),cat:$('aCat').value,date:$('aDate').value,time:`${$('aFrom').value} to ${$('aTo').value}`,spots:+$('aSpots').value||1,taken:0});
   e.target.reset();cat='All';pick='all';render();toast('Opportunity added');$('find').scrollIntoView()});
 $('q').addEventListener('input',render);
 render();
+if(db.on){pull();setInterval(pull,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}
 }
 </script>
 <script type="module" src="../assets/hot.js"></script>
