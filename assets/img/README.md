@@ -1,7 +1,10 @@
-# Photos
+# Pictures
 
-Put a JPG with one of these names in this folder and it shows up automatically.
-Wide (landscape) photos about 1920 px wide look best. Until a photo exists, the page shows a coloured panel instead.
+Every picture spot has a drawing (`name.svg`), made by `tools/draw_illustrations.py`.
+To change a drawing, edit that script and run `python3 tools/draw_illustrations.py`.
+
+To use a real photo instead, put a JPG with the same name in this folder (for example `home.jpg`)
+**and** add it to `assets/credits.js` (see below). Wide photos about 1920 px wide look best.
 
 | File name | Where it appears |
 |---|---|
@@ -21,7 +24,7 @@ Wide (landscape) photos about 1920 px wide look best. Until a photo exists, the 
 | recycle.jpg | Which Bin?, top photo and home page card |
 | recycle-2.jpg | Which Bin?, "Why it matters" |
 
-To credit a photographer, add an entry in `assets/credits.js`, for example:
+Add each photo to `assets/credits.js` so it is used and credited, for example:
 
 ```js
 window.PHOTO_CREDITS={

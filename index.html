@@ -117,7 +117,7 @@ function render(){
   const q=$('q').value.trim().toLowerCase();
   const list=SITES.filter(s=>{const i=INFO[s.dir];return (cat==='All'||i.cat===cat)&&(s.name+' '+i.p+' '+i.f.join(' ')+' '+s.d).toLowerCase().includes(q)});
   $('grid').innerHTML=list.length?list.map(s=>{const i=INFO[s.dir];return `<a class="proj lift" href="${s.dir}/index.html" style="--c:${s.c}">
-    <div class="pic"><img src="assets/img/${s.dir}.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="badge">${i.cat}</span>
+    <div class="pic"><img src="${G.pic(s.dir)}" alt="" loading="lazy"><span class="badge">${i.cat}</span>
     <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${i.ic}</svg></div>
     <div class="body"><h3>${esc(s.name)}</h3><p>${i.p}</p><ul>${i.f.map(x=>`<li>${x}</li>`).join('')}</ul><span class="go">Open ${esc(s.name)} ${arrow}</span></div></a>`}).join('')
     :'<div class="empty"><b>No projects match</b>Try another word or category.</div>';

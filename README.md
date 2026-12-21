@@ -19,8 +19,9 @@ Plain HTML, CSS and JavaScript. There's no build step and nothing to install.
 - `index.html`: home page
 - `assets/site.css`: shared design (colours, buttons, cards, nav, footer)
 - `assets/site.js`: shared helpers (top menu, footer, toasts, saving, photos)
-- `assets/img/`: photos go here (see `assets/img/README.md` for the file names)
-- `assets/credits.js`: photo credits
+- `assets/img/`: the illustrations (SVG), and any real photos you add (see `assets/img/README.md`)
+- `tools/draw_illustrations.py`: draws all the illustrations; run `python3 tools/draw_illustrations.py` after changing it
+- `assets/credits.js`: credits for any real photos
 
 Each site saves its data in the visitor's own browser (`localStorage`), so nothing is shared between visitors yet. The sample entries (food posts, donors, medicines, etc.) are made-up examples.
 
@@ -36,6 +37,6 @@ You can also publish it with GitHub Pages (Settings → Pages → deploy from th
 
 ## Ideas for next steps
 
-- Add real photos to `assets/img/`
+- Swap some illustrations for real photos of your community
 - Add a shared database so community sites (food, volunteering, blood donors) show everyone's posts
 - Remove or replace the sample data before real use

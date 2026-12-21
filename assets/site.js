@@ -65,18 +65,21 @@ if(foot){
     <div class="legal" id="credits">${esc(foot.dataset.legal||'')} Everything you enter is saved only in your own browser.</div></div>`;
 }
 
-/* ---- photos: hide missing ones, show credits ---- */
+/* ---- pictures: photo if credited in credits.js, else the drawing ---- */
 const C=window.PHOTO_CREDITS||{};
+G.pic=k=>`${base}assets/img/${k}.${C[k]?'jpg':'svg'}`;
 const used=[];
 document.querySelectorAll('img[data-photo]').forEach(img=>{
   const k=img.dataset.photo;
-  img.addEventListener('error',()=>{img.remove()},{once:true});
-  img.src=`${base}assets/img/${k}.jpg`;
+  // A real photo (listed in credits.js) wins; otherwise use the drawing.
+  const svg=`${base}assets/img/${k}.svg`;
+  img.addEventListener('error',()=>{if(img.src.endsWith('.jpg'))img.src=svg;else img.remove()});
+  img.src=C[k]?`${base}assets/img/${k}.jpg`:svg;
   const c=C[k];
   if(c){used.push(c);if(img.parentElement.querySelector('.credit'))return;
     const a=document.createElement('a');a.className='credit';a.href=c.url;a.target='_blank';a.rel='noopener';a.textContent=`Photo: ${c.author}, ${c.license}`;img.after(a)}
 });
 const cr=document.getElementById('credits');
 if(cr&&used.length){const p=document.createElement('div');p.style.marginTop='6px';
-  p.innerHTML='Photos from Wikimedia Commons: '+used.map(c=>`<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.title)}</a> by ${esc(c.author)} (${esc(c.license)})`).join(' · ');cr.append(p)}
+  p.innerHTML='Photo credits: '+used.map(c=>`<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.title)}</a> by ${esc(c.author)} (${esc(c.license)})`).join(' · ');cr.append(p)}
 })();
