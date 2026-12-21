@@ -162,8 +162,9 @@ $('openPost').onclick=()=>$('dPost').showModal();
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('f').addEventListener('submit',async e=>{if(e.submitter?.value!=='ok')return;
   const p={item:$('fItem').value.trim(),amt:+$('fAmt').value||1,type:$('fType').value,area:$('fArea').value.trim(),hours:+$('fHours').value,contact:$('fContact').value.trim(),note:$('fNote').value.trim()};
+  if(db.on){if(!await db.run(async()=>{await create(p);return true}))return $('dPost').showModal();// keep what they typed
+    e.target.reset();type='All';$('sort').value='new';await pull();return toast('Your food is posted. Thank you for sharing!')}
   e.target.reset();type='All';$('sort').value='new';
-  if(db.on){if(await db.run(async()=>{await create(p);return true})){await pull();toast('Your food is posted. Thank you for sharing!')}return}
   posts.push({id:now(),...p,at:now(),until:now()+p.hours*H,claimed:false});render();toast('Your food is posted. Thank you for sharing!');});
 $('list').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='retry'){loading=true;render();return pull()}

@@ -191,16 +191,16 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 $('city').addEventListener('input',render);$('readyOnly').addEventListener('change',render);
 $('f').addEventListener('submit',async e=>{if(e.submitter?.value!=='ok')return;
   const d={name:$('dName').value.trim().split(/\s+/)[0],type:$('dType').value,city:$('dCity').value.trim(),last:$('dLast').value};
-  need=d.type;$('city').value='';e.target.reset();
-  if(db.on){const r=await db.run(()=>db.rpc('create_blood_donor',{p_first_name:d.name,p_type:d.type,p_city:d.city,p_last:d.last||null}));if(!r)return;
+  if(db.on){const r=await db.run(()=>db.rpc('create_blood_donor',{p_first_name:d.name,p_type:d.type,p_city:d.city,p_last:d.last||null}));if(!r)return $('dReg').showModal();
+    need=d.type;$('city').value='';e.target.reset();
     db.keep('donor:'+r[0].id,r[0].edit_token);await pull()}
-  else{d.id=Date.now();db.keep('donor:'+d.id,'local');donors.push(d);render()}toast('Thank you for registering as a donor!');$('find').scrollIntoView()});
+  else{need=d.type;$('city').value='';e.target.reset();d.id=Date.now();db.keep('donor:'+d.id,'local');donors.push(d);render()}toast('Thank you for registering as a donor!');$('find').scrollIntoView()});
 $('rf').addEventListener('submit',async e=>{if(e.submitter?.value!=='ok')return;
   const r={type:$('rType').value,units:+$('rUnits').value||1,hosp:$('rHosp').value.trim(),city:$('rCity').value.trim(),phone:$('rPhone').value.trim()};
-  e.target.reset();
-  if(db.on){const x=await db.run(()=>db.rpc('create_blood_request',{p_type:r.type,p_units:r.units,p_hospital:r.hosp,p_city:r.city,p_contact:r.phone}));if(!x)return;
+  if(db.on){const x=await db.run(()=>db.rpc('create_blood_request',{p_type:r.type,p_units:r.units,p_hospital:r.hosp,p_city:r.city,p_contact:r.phone}));if(!x)return $('dReq').showModal();
+    e.target.reset();
     db.keep('req:'+x[0].id,x[0].edit_token);await pull()}
-  else{reqs.push({id:Date.now(),...r,at:Date.now()});render()}
+  else{e.target.reset();reqs.push({id:Date.now(),...r,at:Date.now()});render()}
   toast('Request posted');$('requests').scrollIntoView()});
 $('last').addEventListener('input',()=>{const v=$('last').value;if(!v){$('eligOut').textContent='';return}
   const n=parse(v);n.setDate(n.getDate()+56);const d=Math.ceil((n-day(0))/864e5);

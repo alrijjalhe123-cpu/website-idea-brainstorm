@@ -173,15 +173,15 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 });
 $('sf').addEventListener('submit',async e=>{if(e.submitter?.value!=='ok')return;const o=ops.find(o=>o.id===current);
   if(db.on){const name=$('sName').value.trim(),contact=$('sPhone').value.trim(),t=await db.run(()=>signup(current,name,contact));
-    if(t===undefined)return;
+    if(t===undefined)return $('dSign').showModal();
     if(t){mine.push({op:current,name,contact,token:t});toast(`You're signed up for ${o.title}. Thank you!`)}else toast('Sorry, this one just filled up.');
     return pull()}
   if(o&&o.taken<o.spots){o.taken++;mine.push({op:current,name:$('sName').value,contact:$('sPhone').value});toast(`You're signed up for ${o.title}. Thank you!`)}render()});
 $('f').addEventListener('submit',async e=>{if(e.submitter?.value!=='ok')return;
   if($('aTo').value<=$('aFrom').value){e.preventDefault();return toast('The end time must be after the start time.')}
   if(db.on){const a={p_title:$('aTitle').value.trim(),p_org:$('aOrg').value.trim(),p_cause:$('aCat').value,p_day:$('aDate').value,p_from:$('aFrom').value,p_to:$('aTo').value,p_spots:+$('aSpots').value||1};
+    const r=await db.run(()=>db.rpc('create_volunteer_op',a));if(!r)return $('dAdd').showModal();// keep what they typed
     e.target.reset();cat='All';pick='all';
-    const r=await db.run(()=>db.rpc('create_volunteer_op',a));if(!r)return;
     db.keep('vol:'+r[0].id,r[0].edit_token);await pull();toast('Opportunity added');return $('find').scrollIntoView()}
   ops.push({id:Date.now(),title:$('aTitle').value.trim(),org:$('aOrg').value.trim(),cat:$('aCat').value,date:$('aDate').value,time:`${$('aFrom').value} to ${$('aTo').value}`,spots:+$('aSpots').value||1,taken:0});
   e.target.reset();cat='All';pick='all';render();toast('Opportunity added');$('find').scrollIntoView()});

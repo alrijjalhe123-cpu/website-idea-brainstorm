@@ -7,7 +7,7 @@ const head={apikey:C.key,'Content-Type':'application/json'};
 if(/^eyJ/.test(C.key||''))head.Authorization='Bearer '+C.key;// old-style anon keys also go in this header
 async function req(path,opt={}){
   const r=await fetch(base+path,{...opt,headers:head});
-  if(!r.ok){let m='';try{m=(await r.json()).message}catch{}throw new Error(m||'HTTP '+r.status)}
+  if(!r.ok){let j={};try{j=await r.json()}catch{}const e=new Error(j.message||'HTTP '+r.status);e.code=j.code;throw e}
   const t=await r.text();return t?JSON.parse(t):null;
 }
 const K='gw.tokens',all=()=>G.load(K,{});
@@ -21,6 +21,8 @@ G.db={on,
   keep(k,v){const t=all();t[k]=v;G.save(K,t)},
   forget(k){const t=all();delete t[k];G.save(K,t)},
   // run an action and show a friendly message if the network or database fails
-  async run(fn){try{return await fn()}catch(e){console.error(e);G.toast("That didn't go through. Check your connection and try again.")}}
+  async run(fn){try{return await fn()}catch(e){console.error(e);
+    // GW… errors are our own friendly messages (too many posts, links not allowed)
+    G.toast(String(e.code||'').startsWith('GW')?e.message:"That didn't go through. Check your connection and try again.")}}
 };
 })();

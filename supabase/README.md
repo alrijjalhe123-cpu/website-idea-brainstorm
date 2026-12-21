@@ -37,6 +37,14 @@ Volunteer names and contacts are in **Table Editor → volunteer_signups**, visi
 ## Good to know
 
 - The free plan pauses a project after a week with no visits. Open the Supabase dashboard and click **Restore** if that happens.
-- Anyone can post, so check the tables now and then and delete spam.
-  If spam becomes a problem, the next step is adding sign-in or a captcha.
+- **Spam protection** is built in: each visitor can make at most 6 food posts, 6 volunteer listings,
+  10 sign-ups, 3 donor registrations and 4 blood requests per hour, and text with web links is refused.
+  There's also a site-wide cap (40 times those numbers per hour) in case of a flood.
+  Visitors are told apart by a one-way hash of their connection address; the address itself is never stored.
+  People sharing one connection (an office, a mobile network) share the same limit.
+  To change a limit, edit the number in the `guard(...)` line of that function and run the schema again.
+- **Nightly clean-up** (03:17 UTC) deletes food posts 2 days after pickup time, volunteer days a week after they
+  happen (with their sign-ups), and blood requests 2 days after they're resolved or after 30 days.
+  Donors stay until they remove themselves. See it in **Integrations → Cron**.
+- Still check the tables now and then. If spam gets past the limits, the next step is a captcha.
 - The schema is safe to run again after changes: it keeps your data.

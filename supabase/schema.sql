@@ -1,6 +1,6 @@
 -- Good Works: shared database for food sharing, volunteering and blood donors.
 -- Run this once in Supabase: Dashboard → SQL Editor → New query → paste → Run.
--- It is safe to run again: it drops and recreates the functions, and only creates tables that don't exist yet.
+-- It is safe to run again: it replaces the functions, and only creates tables that don't exist yet.
 --
 -- Security model
 --   * Visitors (the "anon" role) can READ only the public columns listed below.
@@ -10,6 +10,8 @@
 --   * Volunteer sign-up names and contacts are never readable by visitors. Organisers see them
 --     in the Supabase dashboard (Table Editor → volunteer_signups).
 --   * Blood donors are stored WITHOUT phone numbers.
+--   * Spam protection: each visitor (by connection, stored only as a one-way hash) can create only a few
+--     posts per hour, and text with web links is refused. A nightly job deletes old posts.
 
 create extension if not exists pgcrypto;
 
@@ -103,29 +105,94 @@ create policy "public read" on public.volunteer_ops  for select using (true);
 create policy "public read" on public.blood_donors   for select using (true);
 create policy "public read" on public.blood_requests for select using (true);
 
+-- ------------------------------------------------------------------ spam protection
+-- One row per create action. "who" is a one-way hash of the visitor's connection address, never the address itself.
+create table if not exists public.rate_events (
+  id      bigint generated always as identity primary key,
+  who     text not null,
+  action  text not null,
+  at      timestamptz not null default now()
+);
+create index if not exists rate_events_lookup on public.rate_events (action, who, at);
+alter table public.rate_events enable row level security;
+revoke all on public.rate_events from anon, authenticated;
+
+-- Stops the call if this visitor did "p_action" p_per_hour times in the last hour,
+-- or if the whole site gets a flood (40 times that from everyone together).
+create or replace function public.guard(p_action text, p_per_hour int)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  h json := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json;
+  ip text := coalesce(h->>'cf-connecting-ip', split_part(h->>'x-forwarded-for', ',', 1), 'unknown');
+  v_who text := encode(sha256(convert_to('good-works:' || ip, 'UTF8')), 'hex');
+begin
+  if (select count(*) from rate_events where action = p_action and who = v_who and at > now() - interval '1 hour') >= p_per_hour then
+    raise exception 'You have posted a lot in the last hour. Please try again later.' using errcode = 'GW429';
+  end if;
+  if (select count(*) from rate_events where action = p_action and at > now() - interval '1 hour') >= p_per_hour * 40 then
+    raise exception 'The site is very busy right now. Please try again in a little while.' using errcode = 'GW429';
+  end if;
+  insert into rate_events (who, action) values (v_who, p_action);
+end $$;
+
+-- Refuses text that contains web links, the usual sign of spam.
+create or replace function public.no_links(variadic p_texts text[])
+returns void
+language plpgsql immutable set search_path = public as $$
+begin
+  -- email addresses are fine (they're allowed as contacts), so they are removed before checking
+  if exists (select 1 from unnest(p_texts) t
+             where regexp_replace(coalesce(t, ''), '\S+@\S+', '', 'g') ~* '(https?:|www\.|\.(com|net|org|ru|xyz|io|ly|info|biz|top)(/|\s|$))') then
+    raise exception 'Links are not allowed in posts.' using errcode = 'GW400';
+  end if;
+end $$;
+
+revoke all on function public.guard(text, int), public.no_links(text[]) from public, anon, authenticated;
+
+-- Nightly clean-up: old food posts, past volunteer days (with their sign-ups),
+-- resolved or month-old blood requests, and the spam-protection log.
+create or replace function public.cleanup_old_posts()
+returns void
+language sql security definer set search_path = public as $$
+  delete from food_posts     where pickup_until < now() - interval '2 days';
+  delete from volunteer_ops  where day < current_date - 7;
+  delete from blood_requests where (resolved and created_at < now() - interval '2 days') or created_at < now() - interval '30 days';
+  delete from rate_events    where at < now() - interval '1 day';
+$$;
+revoke all on function public.cleanup_old_posts() from public, anon, authenticated;
+
+do $$
+begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
+    create extension if not exists pg_cron;
+    perform cron.schedule('good-works-cleanup', '17 3 * * *', 'select public.cleanup_old_posts()');
+  end if;
+end $$;
+
 -- ------------------------------------------------------------------ food sharing
-drop function if exists public.create_food_post(text,int,text,text,text,text,int);
-create function public.create_food_post(p_item text, p_serves int, p_type text, p_area text,
+create or replace function public.create_food_post(p_item text, p_serves int, p_type text, p_area text,
                                         p_contact text, p_note text, p_hours int)
 returns table (id bigint, edit_token uuid)
 language sql security definer set search_path = public as $$
+  select public.guard('food_post', 6);
+  select public.no_links(p_item, p_area, p_contact, p_note);
   insert into food_posts (item, serves, type, area, contact, note, pickup_until)
   values (trim(p_item), p_serves, p_type, trim(p_area), trim(p_contact), coalesce(trim(p_note), ''),
           now() + make_interval(hours => least(greatest(p_hours, 1), 168)))
   returning food_posts.id, food_posts.edit_token;
 $$;
 
-drop function if exists public.claim_food_post(bigint);
-create function public.claim_food_post(p_id bigint)
+create or replace function public.claim_food_post(p_id bigint)
 returns uuid
 language sql security definer set search_path = public as $$
+  select public.guard('food_claim', 20);
   update food_posts set claimed = true, claim_token = gen_random_uuid()
   where id = p_id and not claimed and pickup_until > now()
   returning claim_token;
 $$;
 
-drop function if exists public.unclaim_food_post(bigint, uuid);
-create function public.unclaim_food_post(p_id bigint, p_token uuid)
+create or replace function public.unclaim_food_post(p_id bigint, p_token uuid)
 returns boolean
 language plpgsql security definer set search_path = public as $$
 begin
@@ -133,8 +200,7 @@ begin
   return found;
 end $$;
 
-drop function if exists public.delete_food_post(bigint, uuid);
-create function public.delete_food_post(p_id bigint, p_token uuid)
+create or replace function public.delete_food_post(p_id bigint, p_token uuid)
 returns boolean
 language plpgsql security definer set search_path = public as $$
 begin
@@ -143,18 +209,18 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------ volunteering
-drop function if exists public.create_volunteer_op(text,text,text,date,time,time,int);
-create function public.create_volunteer_op(p_title text, p_org text, p_cause text, p_day date,
+create or replace function public.create_volunteer_op(p_title text, p_org text, p_cause text, p_day date,
                                            p_from time, p_to time, p_spots int)
 returns table (id bigint, edit_token uuid)
 language sql security definer set search_path = public as $$
+  select public.guard('volunteer_op', 6);
+  select public.no_links(p_title, p_org);
   insert into volunteer_ops (title, org, cause, day, time_from, time_to, spots)
   values (trim(p_title), trim(p_org), p_cause, p_day, p_from, p_to, p_spots)
   returning volunteer_ops.id, volunteer_ops.edit_token;
 $$;
 
-drop function if exists public.delete_volunteer_op(bigint, uuid);
-create function public.delete_volunteer_op(p_id bigint, p_token uuid)
+create or replace function public.delete_volunteer_op(p_id bigint, p_token uuid)
 returns boolean
 language plpgsql security definer set search_path = public as $$
 begin
@@ -162,12 +228,13 @@ begin
   return found;
 end $$;
 
-drop function if exists public.signup_volunteer(bigint, text, text);
-create function public.signup_volunteer(p_op_id bigint, p_name text, p_contact text)
+create or replace function public.signup_volunteer(p_op_id bigint, p_name text, p_contact text)
 returns uuid
 language plpgsql security definer set search_path = public as $$
 declare t uuid;
 begin
+  perform public.guard('volunteer_signup', 10);
+  perform public.no_links(p_name, p_contact);
   -- the row lock stops two people taking the last spot at the same time
   perform 1 from volunteer_ops where id = p_op_id and taken < spots and day >= current_date for update;
   if not found then return null; end if;
@@ -177,8 +244,7 @@ begin
   return t;
 end $$;
 
-drop function if exists public.cancel_volunteer_signup(uuid);
-create function public.cancel_volunteer_signup(p_token uuid)
+create or replace function public.cancel_volunteer_signup(p_token uuid)
 returns boolean
 language plpgsql security definer set search_path = public as $$
 declare op bigint;
@@ -190,17 +256,17 @@ begin
 end $$;
 
 -- ------------------------------------------------------------------ blood donors
-drop function if exists public.create_blood_donor(text,text,text,date);
-create function public.create_blood_donor(p_first_name text, p_type text, p_city text, p_last date)
+create or replace function public.create_blood_donor(p_first_name text, p_type text, p_city text, p_last date)
 returns table (id bigint, edit_token uuid)
 language sql security definer set search_path = public as $$
+  select public.guard('blood_donor', 3);
+  select public.no_links(p_first_name, p_city);
   insert into blood_donors (first_name, blood_type, city, last_donation)
   values (trim(p_first_name), p_type, trim(p_city), p_last)
   returning blood_donors.id, blood_donors.edit_token;
 $$;
 
-drop function if exists public.delete_blood_donor(bigint, uuid);
-create function public.delete_blood_donor(p_id bigint, p_token uuid)
+create or replace function public.delete_blood_donor(p_id bigint, p_token uuid)
 returns boolean
 language plpgsql security definer set search_path = public as $$
 begin
@@ -208,17 +274,17 @@ begin
   return found;
 end $$;
 
-drop function if exists public.create_blood_request(text,int,text,text,text);
-create function public.create_blood_request(p_type text, p_units int, p_hospital text, p_city text, p_contact text)
+create or replace function public.create_blood_request(p_type text, p_units int, p_hospital text, p_city text, p_contact text)
 returns table (id bigint, edit_token uuid)
 language sql security definer set search_path = public as $$
+  select public.guard('blood_request', 4);
+  select public.no_links(p_hospital, p_city, p_contact);
   insert into blood_requests (blood_type, units, hospital, city, contact)
   values (p_type, p_units, trim(p_hospital), trim(p_city), trim(p_contact))
   returning blood_requests.id, blood_requests.edit_token;
 $$;
 
-drop function if exists public.resolve_blood_request(bigint, uuid, boolean);
-create function public.resolve_blood_request(p_id bigint, p_token uuid, p_resolved boolean default true)
+create or replace function public.resolve_blood_request(p_id bigint, p_token uuid, p_resolved boolean default true)
 returns boolean
 language plpgsql security definer set search_path = public as $$
 begin
